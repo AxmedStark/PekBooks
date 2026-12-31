@@ -122,8 +122,20 @@ class PageCleanerTest {
         assertThat(page).contains("""src="a%20b.png"""")
     }
 
+    /** Going down so far would crash the app. */
+    @Test
+    fun `parts inside of parts without an end are cut off, but the text stays`() {
+        val deep = "<b>".repeat(DEEP) + "text" + "</b>".repeat(DEEP)
+
+        assertThat(clean("<p>$deep</p>")).contains("text")
+        assertThat(clean("<br><p>$deep</p>")).contains("text")
+        PageCleaner.cleanDrawing(("<svg>" + "<g>".repeat(DEEP) + "</g>".repeat(DEEP) + "</svg>").toByteArray())
+    }
+
     private fun clean(body: String, head: String = ""): String = PageCleaner.cleanPage(
         """<html xmlns="http://www.w3.org/1999/xhtml"><head>$head</head><body>${body.trimIndent()}</body></html>"""
             .toByteArray(),
     ).decodeToString()
 }
+
+internal const val DEEP = 50_000

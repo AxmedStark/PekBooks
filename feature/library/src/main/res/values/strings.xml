@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="my_books">PekBooks</string>
-    <string name="no_books">Open an EPUB book from your phone. PekBooks can read only what you choose and never uploads anything.</string>
+    <string name="no_books">Open an EPUB or FB2 book from your phone. PekBooks can read only what you choose and never uploads anything.</string>
     <string name="open_book">Open a book</string>
     <string name="copying">PekBooks makes its own copy, because it may read this file only now.</string>
 </resources>

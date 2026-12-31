@@ -5,6 +5,10 @@ All notable changes to PekBooks will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.5] - 2026-12-31
+### Added
+- **FB2 Books:** "Open a book" also opens FB2 files, alone or in a zip, with chapters, notes, poems and pictures. Old Russian encodings work, and a file without its end shows what is there.
+
 ## [0.1.4] - 2026-12-31
 ### Fixed
 - **Crash with Harmful Books:** A book with thousands of chapters inside each other closed the app. Now the app says that the file is damaged.

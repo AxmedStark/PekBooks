@@ -64,13 +64,15 @@ class BookFileOpener internal constructor(private val limits: BookLimits) {
     }
 
     private suspend fun openEpub(channel: FileChannel): Publication {
-        val files = if (channel.startsWith(START_OF_ZIP)) BookFiles(SafeZip.open(channel), limits) else null
-        val problem = when {
-            files == null || Url(CONTAINER) !in files.entries -> DataError.File.Unsupported
-            files.isProtected() -> DataError.File.Protected
-            else -> null
+        val zip = if (channel.startsWith(START_OF_ZIP)) SafeZip.open(channel) else null
+        val fb2 = channel.readFb2(zip)
+        val files = if (fb2 != null) {
+            // The whole book is in memory now.
+            channel.close()
+            readFb2(fb2).toFiles()
+        } else {
+            BookFiles(zip ?: throw FileProblem(DataError.File.Unsupported), limits).also { it.checkEpub() }
         }
-        if (files == null || problem != null) throw FileProblem(problem ?: DataError.File.Unsupported)
 
         return PublicationOpener(EpubParser(NoInternet)).open(
             asset = ContainerAsset(EPUB, files),
@@ -78,6 +80,29 @@ class BookFileOpener internal constructor(private val limits: BookLimits) {
             // Has to be given here. PublicationOpener takes one too, and forgets it when it opens a book.
             onCreatePublication = { container = container.cleaned(manifest, limits) },
         ).getOrElse { throw FileProblem(it.toFileError()) }
+    }
+
+    /** Null when it is no FB2. Many of them come alone in a zip. */
+    private fun FileChannel.readFb2(zip: SafeZip?): ByteArray? {
+        if (zip != null) {
+            val book = zip.items.singleOrNull { it.name.endsWith(".fb2", ignoreCase = true) }
+                .takeIf { zip.items.none { it.name == CONTAINER } }
+            return book?.let { zip.read(it, limits.fileBytes) }
+        }
+        val start = readFully(0, minOf(size(), START_BYTES).toInt()).array()
+        // In UTF-16 every second byte is a zero.
+        val isFb2 = "FictionBook" in String(start, Charsets.ISO_8859_1).replace("\u0000", "")
+        if (isFb2 && size() > limits.fileBytes) throw FileProblem(DataError.File.TooLarge)
+        return if (isFb2) readFully(0, size().toInt()).array() else null
+    }
+
+    private suspend fun BookFiles.checkEpub() {
+        val problem = when {
+            Url(CONTAINER) !in entries -> DataError.File.Unsupported
+            isProtected() -> DataError.File.Protected
+            else -> null
+        }
+        if (problem != null) throw FileProblem(problem)
     }
 
     /** Fonts may be mixed up to protect them. Readium can read those, but no other locked file. */
@@ -107,6 +132,7 @@ class BookFileOpener internal constructor(private val limits: BookLimits) {
 
     private companion object {
         val START_OF_ZIP = "PK\u0003\u0004".toByteArray()
+        const val START_BYTES = 4096L
         const val CONTAINER = "META-INF/container.xml"
         const val ENCRYPTION = "META-INF/encryption.xml"
 
