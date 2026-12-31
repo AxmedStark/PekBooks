@@ -102,7 +102,8 @@ private fun BoxScope.OpenBook(
     pages: @Composable (book: Publication, onTap: () -> Unit, onLinkClick: (AbsoluteUrl) -> Unit) -> Unit,
 ) {
     val chapters = remember(book) { book.chapters() }
-    var areBarsShown by rememberSaveable { mutableStateOf(true) }
+    // They lie over the page, so at the start they would cover its first lines.
+    var areBarsShown by rememberSaveable { mutableStateOf(false) }
     var isLookShown by rememberSaveable { mutableStateOf(false) }
     var areContentsShown by rememberSaveable { mutableStateOf(false) }
     var link by rememberSaveable { mutableStateOf<String?>(null) }
@@ -166,7 +167,10 @@ internal fun ReaderPreview() = PekTheme {
         MediaType.XHTML,
         locations = Locator.Locations(totalProgression = 0.374),
     )
-    ReaderContent(ReaderUiState(PREVIEW_BOOK, place), {}, {}, {}, {}) { _, _, _ -> }
+    ReaderContent(ReaderUiState(PREVIEW_BOOK, place), {}, {}, {}, {}) { _, onTap, _ ->
+        // Shows the bars.
+        LaunchedEffect(Unit) { onTap() }
+    }
 }
 
 @Preview

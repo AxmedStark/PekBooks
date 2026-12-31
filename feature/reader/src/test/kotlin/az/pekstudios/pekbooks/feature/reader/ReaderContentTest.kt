@@ -50,27 +50,29 @@ class ReaderContentTest {
 
     @Test
     fun `an open book shows its title and how far it is read`() {
-        show(ReaderUiState(PREVIEW_BOOK, PLACE))
+        showWithBars(ReaderUiState(PREVIEW_BOOK, PLACE))
 
         compose.onNodeWithText("The Space Duck").assertIsDisplayed()
         compose.onNodeWithText("37 %").assertIsDisplayed()
     }
 
+    /** They would cover the first lines. */
     @Test
-    fun `a tap on the page hides the bars, and the next one brings them back`() {
+    fun `a book opens without bars, a tap shows them and the next one hides them`() {
         show(ReaderUiState(PREVIEW_BOOK, PLACE))
-
-        compose.onNodeWithText("page").performClick()
         compose.onNodeWithText("The Space Duck").assertDoesNotExist()
         compose.onNodeWithText("37 %").assertDoesNotExist()
 
         compose.onNodeWithText("page").performClick()
         compose.onNodeWithText("The Space Duck").assertIsDisplayed()
+
+        compose.onNodeWithText("page").performClick()
+        compose.onNodeWithText("The Space Duck").assertDoesNotExist()
     }
 
     @Test
     fun `a chapter of the contents list opens, without the list and the bars`() {
-        show(ReaderUiState(PREVIEW_BOOK, PLACE))
+        showWithBars(ReaderUiState(PREVIEW_BOOK, PLACE))
 
         compose.onNodeWithContentDescription("Contents").performClick()
         compose.onNodeWithText("The first flight").performClick()
@@ -82,7 +84,7 @@ class ReaderContentTest {
 
     @Test
     fun `back closes only the contents list`() {
-        show(ReaderUiState(PREVIEW_BOOK, PLACE))
+        showWithBars(ReaderUiState(PREVIEW_BOOK, PLACE))
         compose.onNodeWithContentDescription("Contents").performClick()
 
         compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
@@ -94,7 +96,7 @@ class ReaderContentTest {
 
     @Test
     fun `the look of the text can be changed`() {
-        show(ReaderUiState(PREVIEW_BOOK, PLACE))
+        showWithBars(ReaderUiState(PREVIEW_BOOK, PLACE))
         compose.onNodeWithContentDescription("How the text looks").performClick()
 
         compose.onNodeWithContentDescription("Larger text").performClick()
@@ -106,7 +108,7 @@ class ReaderContentTest {
 
     @Test
     fun `text at its limit cannot grow`() {
-        show(ReaderUiState(PREVIEW_BOOK, PLACE, ReadingLook(textSize = ReadingLook.LARGEST_TEXT)))
+        showWithBars(ReaderUiState(PREVIEW_BOOK, PLACE, ReadingLook(textSize = ReadingLook.LARGEST_TEXT)))
         compose.onNodeWithContentDescription("How the text looks").performClick()
 
         compose.onNodeWithContentDescription("Larger text").assertIsNotEnabled()
@@ -115,7 +117,7 @@ class ReaderContentTest {
 
     @Test
     fun `a tap on the page closes only the panel`() {
-        show(ReaderUiState(PREVIEW_BOOK, PLACE))
+        showWithBars(ReaderUiState(PREVIEW_BOOK, PLACE))
         compose.onNodeWithContentDescription("How the text looks").performClick()
 
         compose.onNodeWithText("page").performClick()
@@ -127,7 +129,7 @@ class ReaderContentTest {
     @Test
     fun `a book without chapters has no contents button`() {
         val book = Publication(Manifest(metadata = Metadata(localizedTitle = LocalizedString("Short"))))
-        show(ReaderUiState(book))
+        showWithBars(ReaderUiState(book))
 
         compose.onNodeWithText("Short").assertIsDisplayed()
         compose.onNodeWithContentDescription("Contents").assertDoesNotExist()
@@ -136,7 +138,7 @@ class ReaderContentTest {
     /** A book must not reach the internet without the user knowing. */
     @Test
     fun `a link shows its address and opens the browser only after a yes`() {
-        show(ReaderUiState(PREVIEW_BOOK, PLACE))
+        showWithBars(ReaderUiState(PREVIEW_BOOK, PLACE))
 
         compose.onNodeWithText("link").performClick()
         compose.onNodeWithText("https://duck.example/a").assertIsDisplayed()
@@ -152,7 +154,7 @@ class ReaderContentTest {
 
     @Test
     fun `no to a link opens nothing`() {
-        show(ReaderUiState(PREVIEW_BOOK, PLACE))
+        showWithBars(ReaderUiState(PREVIEW_BOOK, PLACE))
 
         compose.onNodeWithText("link").performClick()
         compose.onNodeWithText("Cancel").performClick()
@@ -181,6 +183,11 @@ class ReaderContentTest {
 
         assertThat(retries).isEqualTo(1)
         assertThat(isLeft).isTrue()
+    }
+
+    private fun showWithBars(uiState: ReaderUiState) {
+        show(uiState)
+        compose.onNodeWithText("page").performClick()
     }
 
     private fun show(uiState: ReaderUiState, link: String = "https://duck.example/a") = compose.setContent {
