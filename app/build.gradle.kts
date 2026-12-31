@@ -1,8 +1,9 @@
 plugins {
     alias(libs.plugins.pek.android.application)
     alias(libs.plugins.pek.android.application.compose)
+    alias(libs.plugins.pek.android.desugaring)
     alias(libs.plugins.pek.android.hilt)
-    alias(libs.plugins.roborazzi)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 android {
@@ -13,21 +14,19 @@ android {
     testOptions.unitTests.isIncludeAndroidResources = true
 }
 
-// The saved pictures the test compares with. After a change that is meant to be
-// seen: ./gradlew :app:recordRoborazziDevDebug, then look at them in the diff.
-roborazzi {
-    outputDir.set(layout.projectDirectory.dir("src/test/pictures"))
-}
-
 dependencies {
+    implementation(projects.core.data)
+    implementation(projects.core.model)
+    implementation(projects.feature.library)
+    implementation(projects.feature.reader)
     implementation(projects.platform.ui)
 
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.navigation.compose)
+    implementation(libs.kotlinx.serialization.core)
 
     testImplementation(projects.platform.testing)
     testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.robolectric)
-    testImplementation(libs.roborazzi)
-    testImplementation(libs.roborazzi.compose)
 }

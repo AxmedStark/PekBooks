@@ -1,0 +1,24 @@
+package az.pekstudios.pekbooks.core.data.di
+
+import az.pekstudios.pekbooks.core.data.repository.BookRepositoryImpl
+import az.pekstudios.pekbooks.core.data.repository.ReadingPlaceRepositoryImpl
+import az.pekstudios.pekbooks.core.domain.repository.BookRepository
+import az.pekstudios.pekbooks.core.domain.repository.ReadingPlaceRepository
+import dagger.Binds
+import dagger.Module
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+internal interface DataModule {
+
+    @Binds
+    @Singleton
+    fun bindBookRepository(impl: BookRepositoryImpl): BookRepository
+
+    @Binds
+    @Singleton
+    fun bindReadingPlaceRepository(impl: ReadingPlaceRepositoryImpl): ReadingPlaceRepository
+}

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="contents">Contents</string>
+    <string name="percent">%1$d %%</string>
+    <string name="open_link">Open this link in your browser?</string>
+    <string name="open">Open</string>
+    <string name="cancel">Cancel</string>
+</resources>

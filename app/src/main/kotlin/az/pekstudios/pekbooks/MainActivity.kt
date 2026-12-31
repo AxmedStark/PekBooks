@@ -1,17 +1,18 @@
 package az.pekstudios.pekbooks
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.fragment.app.FragmentActivity
+import az.pekstudios.pekbooks.feature.reader.createWithoutOldReader
 import az.pekstudios.platform.ui.theme.PekTheme
 import az.pekstudios.platform.ui.theme.drawBehindSystemBars
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
+        createWithoutOldReader { super.onCreate(savedInstanceState) }
         drawBehindSystemBars()
         setContent {
             PekTheme { PekBooksApp() }

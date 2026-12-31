@@ -5,6 +5,12 @@ All notable changes to PekBooks will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.2] - 2026-12-31
+### Added
+- **Reading:** "Open a book" opens an EPUB file from the phone in the new reading screen. Turn the pages with a swipe or a tap at the edges, a tap in the middle hides and shows the bars. This also works in books with a fixed layout. The contents list goes to a chapter.
+- **Continuing:** A book opens where it was left. The app keeps its own copy of an opened book, so this also works when the file is moved.
+- **Links:** A link to the internet shows its address first and opens in the browser only after a yes.
+
 ## [0.1.1] - 2026-12-31
 ### Added
 - **Opening EPUB Books:** The new module `core:book` opens an EPUB file and tells the reader what is wrong when it can't: not a book, broken, too large or with copy protection. No screen uses it yet.
