@@ -89,6 +89,22 @@ class BookFileOpenerTest {
         assertThat(problemOf(zipOf("META-INF/container.xml" to CONTAINER))).isEqualTo(DataError.File.Damaged)
     }
 
+    /** Readium goes down into every chapter of the list, and there is no room for that many. */
+    @Test
+    fun `chapters inside of chapters without an end do not crash`() {
+        val deep = "<ol><li><a href=\"c1.xhtml\">x</a>".repeat(DEEP) + "</li></ol>".repeat(DEEP)
+        val contents = page("<nav epub:type=\"toc\">$deep</nav>").decodeToString()
+            .replace("<html", "<html xmlns:epub=\"http://www.idpf.org/2007/ops\"")
+        val list = BOOK.decodeToString().replace(
+            "<manifest>",
+            "<manifest><item id=\"n\" href=\"n.xhtml\" media-type=\"application/xhtml+xml\" properties=\"nav\"/>",
+        )
+
+        val book = epub("OPS/b.opf" to list.toByteArray(), "OPS/n.xhtml" to contents.toByteArray())
+
+        assertThat(problemOf(book)).isEqualTo(DataError.File.Damaged)
+    }
+
     @Test
     fun `a book with copy protection says so, but mixed fonts are fine`() = runBlocking<Unit> {
         val locked = encryption("http://www.w3.org/2001/04/xmlenc#aes256-cbc")
@@ -161,6 +177,7 @@ class BookFileOpenerTest {
     private suspend fun Publication.text(path: String) = bytes(path).decodeToString()
 }
 
+private const val DEEP = 50_000
 private val PICTURE = byteArrayOf(0x89.toByte(), 'P'.code.toByte(), 'N'.code.toByte(), 'G'.code.toByte(), 1, 2, 3)
 private val PAGE = page("Second")
 
@@ -188,7 +205,7 @@ private fun page(text: String) =
 
 private fun epub(vararg more: Pair<String, ByteArray>): ByteArray {
     val spy = page("""<script src="https://spy.test/a.js"></script>""")
-    return zipOf(
+    val files = mapOf(
         "META-INF/container.xml" to CONTAINER,
         "OPS/b.opf" to BOOK,
         "OPS/c1.xhtml" to spy,
@@ -200,8 +217,8 @@ private fun epub(vararg more: Pair<String, ByteArray>): ByteArray {
         "OPS/a.png" to PICTURE,
         "OPS/hidden.png" to spy,
         "OPS/utf16.bin" to spy.decodeToString().toByteArray(Charsets.UTF_16),
-        *more,
     )
+    return zipOf(*(files + more).toList().toTypedArray())
 }
 
 private fun encryption(algorithm: String) = """

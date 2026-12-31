@@ -54,6 +54,9 @@ class BookFileOpener internal constructor(private val limits: BookLimits) {
         var isOpen = false
         try {
             readingFile { openEpub(channel) }.also { isOpen = it is PekResult.Success }
+        } catch (_: StackOverflowError) {
+            // Thousands of parts inside each other. No real book has that, but it would crash the app.
+            PekResult.Failure(DataError.File.Damaged)
         } finally {
             // Also when the reader is left while the book still opens.
             if (!isOpen) channel.close()
