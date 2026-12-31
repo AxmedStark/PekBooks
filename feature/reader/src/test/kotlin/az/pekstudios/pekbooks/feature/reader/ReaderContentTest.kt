@@ -8,11 +8,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
+import az.pekstudios.pekbooks.core.model.PageColors
+import az.pekstudios.pekbooks.core.model.ReadingLook
 import az.pekstudios.platform.common.DataError
 import az.pekstudios.platform.ui.theme.PekTheme
 import com.google.common.truth.Truth.assertThat
@@ -40,6 +44,7 @@ class ReaderContentTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private var openedChapter: Link? = null
+    private var newLook: ReadingLook? = null
     private var isLeft = false
     private var retries = 0
 
@@ -85,6 +90,38 @@ class ReaderContentTest {
         compose.onNodeWithText("The first flight").assertDoesNotExist()
         compose.onNodeWithText("The Space Duck").assertIsDisplayed()
         assertThat(compose.activity.isFinishing).isFalse()
+    }
+
+    @Test
+    fun `the look of the text can be changed`() {
+        show(ReaderUiState(PREVIEW_BOOK, PLACE))
+        compose.onNodeWithContentDescription("How the text looks").performClick()
+
+        compose.onNodeWithContentDescription("Larger text").performClick()
+        assertThat(newLook).isEqualTo(ReadingLook(textSize = 110))
+
+        compose.onNodeWithText("Sepia").performClick()
+        assertThat(newLook).isEqualTo(ReadingLook(colors = PageColors.SEPIA))
+    }
+
+    @Test
+    fun `text at its limit cannot grow`() {
+        show(ReaderUiState(PREVIEW_BOOK, PLACE, ReadingLook(textSize = ReadingLook.LARGEST_TEXT)))
+        compose.onNodeWithContentDescription("How the text looks").performClick()
+
+        compose.onNodeWithContentDescription("Larger text").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Smaller text").assertIsEnabled()
+    }
+
+    @Test
+    fun `a tap on the page closes only the panel`() {
+        show(ReaderUiState(PREVIEW_BOOK, PLACE))
+        compose.onNodeWithContentDescription("How the text looks").performClick()
+
+        compose.onNodeWithText("page").performClick()
+
+        compose.onNodeWithText("Sepia").assertDoesNotExist()
+        compose.onNodeWithText("The Space Duck").assertIsDisplayed()
     }
 
     @Test
@@ -153,6 +190,7 @@ class ReaderContentTest {
                 onBackClick = { isLeft = true },
                 onRetry = { retries++ },
                 onChapterClick = { openedChapter = it },
+                onLookChange = { newLook = it },
             ) { _, onTap, onLinkClick ->
                 Column(modifier = Modifier.padding(top = 100.dp)) {
                     Text("page", modifier = Modifier.clickable(onClick = onTap))

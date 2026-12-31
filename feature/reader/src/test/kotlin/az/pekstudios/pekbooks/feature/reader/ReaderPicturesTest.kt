@@ -20,6 +20,9 @@ class ReaderPicturesTest {
     fun `the contents list`() = captureRoboImage("src/test/pictures/contents.png") { ContentsListPreview() }
 
     @Test
+    fun `how the text looks`() = captureRoboImage("src/test/pictures/look.png") { LookPanelPreview() }
+
+    @Test
     fun `a book that can't be opened`() =
         captureRoboImage("src/test/pictures/reader_error.png") { ReaderErrorPreview() }
 }

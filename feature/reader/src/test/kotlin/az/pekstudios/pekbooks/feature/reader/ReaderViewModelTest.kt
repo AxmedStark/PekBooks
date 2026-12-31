@@ -3,9 +3,11 @@ package az.pekstudios.pekbooks.feature.reader
 import androidx.lifecycle.ViewModelStore
 import az.pekstudios.pekbooks.core.book.BookFileOpener
 import az.pekstudios.pekbooks.core.model.BookId
+import az.pekstudios.pekbooks.core.model.ReadingLook
 import az.pekstudios.pekbooks.core.model.ReadingPlace
 import az.pekstudios.pekbooks.core.testing.epubWith
 import az.pekstudios.pekbooks.core.testing.repository.FakeBookRepository
+import az.pekstudios.pekbooks.core.testing.repository.FakeReadingLookRepository
 import az.pekstudios.pekbooks.core.testing.repository.FakeReadingPlaceRepository
 import az.pekstudios.platform.common.DataError
 import az.pekstudios.platform.testing.MainDispatcherRule
@@ -37,8 +39,9 @@ class ReaderViewModelTest {
 
     private val books = FakeBookRepository()
     private val places = FakeReadingPlaceRepository()
+    private val looks = FakeReadingLookRepository()
     private val viewModel by lazy {
-        ReaderViewModel(books, places, BookFileOpener(), CoroutineScope(mainDispatcherRule.dispatcher))
+        ReaderViewModel(books, places, looks, BookFileOpener(), CoroutineScope(mainDispatcherRule.dispatcher))
     }
 
     @Test
@@ -89,6 +92,29 @@ class ReaderViewModelTest {
     }
 
     @Test
+    fun `a book opens in the look the user chose before`() {
+        addBook()
+        looks.look.value = LOOK
+
+        viewModel.open(BOOK)
+
+        assertThat(loaded().look).isEqualTo(LOOK)
+    }
+
+    @Test
+    fun `a new look shows at once and is remembered`() {
+        addBook()
+        viewModel.open(BOOK)
+        val book = loaded().book
+
+        viewModel.onLookChange(LOOK)
+
+        assertThat(viewModel.uiState.value.look).isEqualTo(LOOK)
+        assertThat(viewModel.uiState.value.book).isSameInstanceAs(book)
+        assertThat(looks.look.value).isEqualTo(LOOK)
+    }
+
+    @Test
     fun `a book that can't be opened says why, and can be tried again`() {
         viewModel.open(BOOK)
         assertThat(loaded()).isEqualTo(ReaderUiState(error = DataError.File.Unavailable))
@@ -136,6 +162,7 @@ class ReaderViewModelTest {
 
     private companion object {
         val BOOK = BookId("copy:1")
+        val LOOK = ReadingLook(textSize = 150)
         val PLACE = Locator(
             checkNotNull(Url("2.xhtml")),
             MediaType.XHTML,

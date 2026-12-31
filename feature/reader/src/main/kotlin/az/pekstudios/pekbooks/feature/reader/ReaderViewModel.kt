@@ -4,8 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import az.pekstudios.pekbooks.core.book.BookFileOpener
 import az.pekstudios.pekbooks.core.domain.repository.BookRepository
+import az.pekstudios.pekbooks.core.domain.repository.ReadingLookRepository
 import az.pekstudios.pekbooks.core.domain.repository.ReadingPlaceRepository
 import az.pekstudios.pekbooks.core.model.BookId
+import az.pekstudios.pekbooks.core.model.ReadingLook
 import az.pekstudios.pekbooks.core.model.ReadingPlace
 import az.pekstudios.platform.common.ApplicationScope
 import az.pekstudios.platform.common.DataError
@@ -17,6 +19,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -31,6 +34,7 @@ data class ReaderUiState(
     val book: Publication? = null,
     /** Where the user is, also after the phone was turned. Null at the start of a new book. */
     val place: Locator? = null,
+    val look: ReadingLook = ReadingLook(),
     val error: DataError? = null,
 )
 
@@ -38,6 +42,7 @@ data class ReaderUiState(
 class ReaderViewModel @Inject constructor(
     private val bookRepository: BookRepository,
     private val placeRepository: ReadingPlaceRepository,
+    private val lookRepository: ReadingLookRepository,
     private val bookFileOpener: BookFileOpener,
     @ApplicationScope private val applicationScope: CoroutineScope,
 ) : ViewModel() {
@@ -68,6 +73,13 @@ class ReaderViewModel @Inject constructor(
         }
     }
 
+    /** The book shows it at once. Saving can wait. */
+    fun onLookChange(look: ReadingLook) {
+        _uiState.update { it.copy(look = look) }
+        // The newest look and not this one, because after quick taps the jobs can run in any order.
+        applicationScope.launch { lookRepository.save(_uiState.value.look) }
+    }
+
     override fun onCleared() {
         isLeft = true
         _uiState.value.book?.let(::close)
@@ -86,8 +98,10 @@ class ReaderViewModel @Inject constructor(
         }
     }
 
-    private fun show(book: Publication, place: ReadingPlace?) {
-        if (isLeft) close(book) else _uiState.value = ReaderUiState(book, place?.toLocator())
+    /** The look comes first, or the book would open in one look and jump to another. */
+    private suspend fun show(book: Publication, place: ReadingPlace?) {
+        val look = lookRepository.look.first()
+        if (isLeft) close(book) else _uiState.value = ReaderUiState(book, place?.toLocator(), look)
     }
 
     private fun close(book: Publication) {

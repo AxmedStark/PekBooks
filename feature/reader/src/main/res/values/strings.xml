@@ -5,4 +5,20 @@
     <string name="open_link">Open this link in your browser?</string>
     <string name="open">Open</string>
     <string name="cancel">Cancel</string>
+    <string name="look">How the text looks</string>
+    <string name="text_size">Text size</string>
+    <string name="smaller_text">Smaller text</string>
+    <string name="larger_text">Larger text</string>
+    <string name="font">Font</string>
+    <string name="font_of_the_book">Of the book</string>
+    <string name="font_serif">Serif</string>
+    <string name="font_sans_serif">Sans serif</string>
+    <string name="colors">Colors</string>
+    <string name="colors_light">Light</string>
+    <string name="colors_sepia">Sepia</string>
+    <string name="colors_dark">Dark</string>
+    <string name="margins">Margins</string>
+    <string name="margins_narrow">Narrow</string>
+    <string name="margins_normal">Normal</string>
+    <string name="margins_wide">Wide</string>
 </resources>

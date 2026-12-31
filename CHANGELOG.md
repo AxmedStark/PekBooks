@@ -5,6 +5,10 @@ All notable changes to PekBooks will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.3] - 2026-12-31
+### Added
+- **How the Text Looks:** A new button in the reader changes the text size, the font, the colors (light, sepia or dark) and the margins. The page shows every change at once, and all books keep it.
+
 ## [0.1.2] - 2026-12-31
 ### Added
 - **Reading:** "Open a book" opens an EPUB file from the phone in the new reading screen. Turn the pages with a swipe or a tap at the edges, a tap in the middle hides and shows the bars. This also works in books with a fixed layout. The contents list goes to a chapter.
