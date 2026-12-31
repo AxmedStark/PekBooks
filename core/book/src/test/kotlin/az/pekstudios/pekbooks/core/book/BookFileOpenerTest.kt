@@ -177,7 +177,6 @@ class BookFileOpenerTest {
     private suspend fun Publication.text(path: String) = bytes(path).decodeToString()
 }
 
-private const val DEEP = 50_000
 private val PICTURE = byteArrayOf(0x89.toByte(), 'P'.code.toByte(), 'N'.code.toByte(), 'G'.code.toByte(), 1, 2, 3)
 private val PAGE = page("Second")
 
