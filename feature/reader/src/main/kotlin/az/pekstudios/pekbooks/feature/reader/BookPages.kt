@@ -22,6 +22,7 @@ import androidx.fragment.app.FragmentContainerView
 import androidx.fragment.app.commitNow
 import org.readium.r2.navigator.epub.EpubNavigatorFactory
 import org.readium.r2.navigator.epub.EpubNavigatorFragment
+import org.readium.r2.navigator.epub.EpubPreferences
 import org.readium.r2.navigator.input.InputListener
 import org.readium.r2.navigator.input.TapEvent
 import org.readium.r2.navigator.util.DirectionalNavigationAdapter
@@ -39,6 +40,7 @@ import org.readium.r2.shared.util.AbsoluteUrl
 internal fun BookPages(
     book: Publication,
     startPlace: Locator?,
+    preferences: EpubPreferences,
     state: BookPagesState,
     onPlaceChange: (Locator) -> Unit,
     onTap: () -> Unit,
@@ -67,6 +69,7 @@ internal fun BookPages(
         val navigator = EpubNavigatorFactory(book)
             .createFragmentFactory(
                 initialLocator = startPlace,
+                initialPreferences = preferences,
                 listener = listener,
                 configuration = EpubNavigatorFragment.Configuration().apply { shouldApplyInsetsPadding = false },
             )
@@ -93,6 +96,9 @@ internal fun BookPages(
         }
     }
 
+    LaunchedEffect(state.navigator, preferences) {
+        state.navigator?.submitPreferences(preferences)
+    }
     LaunchedEffect(state.navigator) {
         state.navigator?.currentLocator?.collect { currentOnPlaceChange(it) }
     }

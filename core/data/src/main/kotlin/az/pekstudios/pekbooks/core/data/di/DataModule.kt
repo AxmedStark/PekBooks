@@ -1,8 +1,10 @@
 package az.pekstudios.pekbooks.core.data.di
 
 import az.pekstudios.pekbooks.core.data.repository.BookRepositoryImpl
+import az.pekstudios.pekbooks.core.data.repository.ReadingLookRepositoryImpl
 import az.pekstudios.pekbooks.core.data.repository.ReadingPlaceRepositoryImpl
 import az.pekstudios.pekbooks.core.domain.repository.BookRepository
+import az.pekstudios.pekbooks.core.domain.repository.ReadingLookRepository
 import az.pekstudios.pekbooks.core.domain.repository.ReadingPlaceRepository
 import dagger.Binds
 import dagger.Module
@@ -17,6 +19,10 @@ internal interface DataModule {
     @Binds
     @Singleton
     fun bindBookRepository(impl: BookRepositoryImpl): BookRepository
+
+    @Binds
+    @Singleton
+    fun bindReadingLookRepository(impl: ReadingLookRepositoryImpl): ReadingLookRepository
 
     @Binds
     @Singleton
