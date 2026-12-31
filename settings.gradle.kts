@@ -45,6 +45,15 @@ include(":app")
 
 // Core
 include(":core:book")
+include(":core:data")
+include(":core:database")
+include(":core:domain")
+include(":core:model")
+include(":core:testing")
+
+// Features
+include(":feature:library")
+include(":feature:reader")
 
 // Shared with other Pek apps, from the repository pek-platform
 apply(from = "pek-platform/modules.settings.gradle.kts")

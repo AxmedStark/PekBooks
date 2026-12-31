@@ -1,0 +1,66 @@
+package az.pekstudios.pekbooks
+
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavController
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.compose.composable
+import androidx.navigation.toRoute
+import az.pekstudios.pekbooks.core.model.BookId
+import az.pekstudios.pekbooks.feature.library.HomeScreen
+import az.pekstudios.pekbooks.feature.library.OpenFileScreen
+import az.pekstudios.pekbooks.feature.reader.ReaderScreen
+import kotlinx.serialization.Serializable
+
+@Serializable
+internal data object HomeRoute
+
+/** Holds the id as text, because the navigation library can only save simple values. */
+@Serializable
+internal data class ReaderRoute(val bookKey: String)
+
+/** The address of a single file that the user chose. */
+@Serializable
+internal data class OpenFileRoute(val address: String)
+
+internal fun NavGraphBuilder.pekBooksScreens(navController: NavController) {
+    composable<HomeRoute> {
+        HomeScreen(onFileChosen = navController::openFile)
+    }
+
+    composable<OpenFileRoute> { backStackEntry ->
+        OpenFileScreen(
+            address = backStackEntry.toRoute<OpenFileRoute>().address,
+            onOpened = navController::openReader,
+            onBackClick = navController::leaveFile,
+        )
+    }
+
+    composable<ReaderRoute> { backStackEntry ->
+        ReaderScreen(bookId = backStackEntry.bookId(), onBackClick = navController::leaveReader)
+    }
+}
+
+/** Whatever was open is closed, so the way back always leads to the first screen. */
+internal fun NavController.openFile(address: String) {
+    navigate(OpenFileRoute(address)) {
+        popUpTo<HomeRoute>()
+    }
+}
+
+/** The reader takes the place of the screen that copied the file. */
+internal fun NavController.openReader(id: BookId) {
+    navigate(ReaderRoute(id.key)) {
+        popUpTo<HomeRoute>()
+    }
+}
+
+internal fun NavController.leaveFile() {
+    popBackStack<OpenFileRoute>(inclusive = true)
+}
+
+/** A second quick tap must not close the first screen too, that would leave an empty one. */
+internal fun NavController.leaveReader() {
+    popBackStack<ReaderRoute>(inclusive = true)
+}
+
+internal fun NavBackStackEntry.bookId(): BookId = BookId(toRoute<ReaderRoute>().bookKey)

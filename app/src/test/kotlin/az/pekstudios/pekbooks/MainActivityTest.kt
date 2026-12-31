@@ -1,8 +1,15 @@
 package az.pekstudios.pekbooks
 
+import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.rememberNavController
+import az.pekstudios.pekbooks.core.model.BookId
+import az.pekstudios.platform.ui.theme.PekTheme
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
@@ -19,10 +26,30 @@ class MainActivityTest {
     @get:Rule
     val compose = createAndroidComposeRule<MainActivity>()
 
+    private lateinit var navController: NavHostController
+
     @Test
-    fun `the app starts and says its name`() {
+    fun `the app starts and offers to open a book`() {
         compose.onNodeWithText("PekBooks").assertIsDisplayed()
-        compose.onNodeWithText("Books are coming soon.").assertIsDisplayed()
+        compose.onNodeWithText("Open a book").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the arrow of the reader leads back to the first screen`() {
+        openReader()
+
+        compose.onNodeWithContentDescription("Back").performClick()
+
+        compose.onNodeWithText("Open a book").assertIsDisplayed()
+    }
+
+    @Test
+    fun `leaving the reader twice does not leave an empty screen`() {
+        openReader()
+
+        compose.runOnUiThread { repeat(2) { navController.leaveReader() } }
+
+        compose.onNodeWithText("Open a book").assertIsDisplayed()
     }
 
     /** Samsung phones can stop drawing for good when an app is opened about four seconds after it was left. */
@@ -36,5 +63,21 @@ class MainActivityTest {
 
             assertThat(window.wasInvalidated()).isTrue()
         }
+    }
+
+    private fun openReader() {
+        compose.runOnUiThread {
+            compose.activity.setContent {
+                navController = rememberNavController()
+                PekTheme { PekBooksApp(navController) }
+            }
+        }
+        compose.waitForIdle()
+        compose.runOnUiThread { navController.openReader(BOOK) }
+        compose.onNodeWithContentDescription("Back").assertIsDisplayed()
+    }
+
+    private companion object {
+        val BOOK = BookId("copy:1")
     }
 }

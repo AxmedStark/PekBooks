@@ -1,4 +1,4 @@
-package az.pekstudios.pekbooks
+package az.pekstudios.pekbooks.feature.library
 
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Test
@@ -11,8 +11,8 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w360dp-h720dp-xhdpi")
-class StartPictureTest {
+class HomePictureTest {
 
     @Test
-    fun `the first screen`() = captureRoboImage("src/test/pictures/start.png") { PekBooksAppPreview() }
+    fun `the first screen`() = captureRoboImage("src/test/pictures/home.png") { HomePreview() }
 }
