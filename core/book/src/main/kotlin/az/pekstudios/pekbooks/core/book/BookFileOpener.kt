@@ -1,0 +1,118 @@
+@file:OptIn(InternalReadiumApi::class)
+
+package az.pekstudios.pekbooks.core.book
+
+import android.os.ParcelFileDescriptor
+import az.pekstudios.platform.common.DataError
+import az.pekstudios.platform.common.PekResult
+import az.pekstudios.platform.files.FileProblem
+import az.pekstudios.platform.files.SafeZip
+import az.pekstudios.platform.files.readFully
+import az.pekstudios.platform.files.readingFile
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.jsoup.Jsoup
+import org.jsoup.parser.Parser
+import org.readium.r2.shared.InternalReadiumApi
+import org.readium.r2.shared.publication.Publication
+import org.readium.r2.shared.util.Error
+import org.readium.r2.shared.util.FileExtension
+import org.readium.r2.shared.util.ThrowableError
+import org.readium.r2.shared.util.Url
+import org.readium.r2.shared.util.asset.ContainerAsset
+import org.readium.r2.shared.util.data.ReadError
+import org.readium.r2.shared.util.format.Format
+import org.readium.r2.shared.util.format.FormatSpecification
+import org.readium.r2.shared.util.format.Specification
+import org.readium.r2.shared.util.getOrElse
+import org.readium.r2.shared.util.mediatype.MediaType
+import org.readium.r2.streamer.PublicationOpener
+import org.readium.r2.streamer.parser.epub.EpubParser
+import java.io.File
+import java.io.FileNotFoundException
+import java.nio.channels.FileChannel
+import javax.inject.Inject
+
+class BookFileOpener internal constructor(private val limits: BookLimits) {
+
+    @Inject
+    constructor() : this(BookLimits())
+
+    /** [file] belongs to the app. Close the book when nobody reads it any more. */
+    suspend fun open(file: File): PekResult<Publication> = try {
+        open(withContext(Dispatchers.IO) { ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY) })
+    } catch (_: FileNotFoundException) {
+        PekResult.Failure(DataError.File.Unavailable)
+    }
+
+    /**
+     * Takes over [file]: it is closed together with the book, or right away when opening fails.
+     * Close the book when nobody reads it any more.
+     */
+    suspend fun open(file: ParcelFileDescriptor): PekResult<Publication> = withContext(Dispatchers.IO) {
+        val channel = ParcelFileDescriptor.AutoCloseInputStream(file).channel
+        var isOpen = false
+        try {
+            readingFile { openEpub(channel) }.also { isOpen = it is PekResult.Success }
+        } finally {
+            // Also when the reader is left while the book still opens.
+            if (!isOpen) channel.close()
+        }
+    }
+
+    private suspend fun openEpub(channel: FileChannel): Publication {
+        val files = if (channel.startsWith(START_OF_ZIP)) BookFiles(SafeZip.open(channel), limits) else null
+        val problem = when {
+            files == null || Url(CONTAINER) !in files.entries -> DataError.File.Unsupported
+            files.isProtected() -> DataError.File.Protected
+            else -> null
+        }
+        if (files == null || problem != null) throw FileProblem(problem ?: DataError.File.Unsupported)
+
+        return PublicationOpener(EpubParser(NoInternet)).open(
+            asset = ContainerAsset(EPUB, files),
+            allowUserInteraction = false,
+            // Has to be given here. PublicationOpener takes one too, and forgets it when it opens a book.
+            onCreatePublication = { container = container.cleaned(manifest, limits) },
+        ).getOrElse { throw FileProblem(it.toFileError()) }
+    }
+
+    /** Fonts may be mixed up to protect them. Readium can read those, but no other locked file. */
+    private suspend fun BookFiles.isProtected(): Boolean {
+        val list = get(checkNotNull(Url(ENCRYPTION))) ?: return false
+        val bytes = list.read().getOrElse { throw FileProblem(it.toFileError()) }
+        return Jsoup.parse(bytes.inputStream(), null, "", Parser.xmlParser()).allElements
+            .filter { it.normalName().substringAfterLast(':') == "encryptionmethod" }
+            .any {
+                it.parent()?.normalName()?.substringAfterLast(':') == "encrypteddata" &&
+                    it.attr("Algorithm") !in MIXED_FONTS
+            }
+    }
+
+    private fun FileChannel.startsWith(start: ByteArray): Boolean =
+        size() >= start.size && readFully(0, start.size).array().contentEquals(start)
+
+    private fun Error.toFileError(): DataError.File {
+        val causes = generateSequence(this) { it.cause }.toList()
+        val problem = causes.firstNotNullOfOrNull { (it as? ThrowableError<*>)?.throwable as? FileProblem }
+        return when {
+            problem != null -> problem.error
+            causes.any { it is ReadError.OutOfMemory } -> DataError.File.TooLarge
+            else -> DataError.File.Damaged
+        }
+    }
+
+    private companion object {
+        val START_OF_ZIP = "PK\u0003\u0004".toByteArray()
+        const val CONTAINER = "META-INF/container.xml"
+        const val ENCRYPTION = "META-INF/encryption.xml"
+
+        val MIXED_FONTS = setOf("http://www.idpf.org/2008/embedding", "http://ns.adobe.com/pdf/enc#RC")
+
+        val EPUB = Format(
+            FormatSpecification(Specification.Zip, Specification.Epub),
+            MediaType.EPUB,
+            FileExtension("epub"),
+        )
+    }
+}

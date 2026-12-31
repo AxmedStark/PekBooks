@@ -43,5 +43,8 @@ rootProject.name = "PekBooks"
 
 include(":app")
 
+// Core
+include(":core:book")
+
 // Shared with other Pek apps, from the repository pek-platform
 apply(from = "pek-platform/modules.settings.gradle.kts")

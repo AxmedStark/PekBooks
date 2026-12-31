@@ -5,6 +5,12 @@ All notable changes to PekBooks will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.1] - 2026-12-31
+### Added
+- **Opening EPUB Books:** The new module `core:book` opens an EPUB file and tells the reader what is wrong when it can't: not a book, broken, too large or with copy protection. No screen uses it yet.
+- **Safe Books:** A book can't run programs, load anything from the internet or leave its own files. Scripts, forms and outside addresses are removed from every page before the reader sees it, and each page gets rules that forbid them once more. The number and size of files in a book are limited.
+- **Unusual File Names:** Pictures with names like `map [2].png` are shown and do not crash the reader.
+
 ## [0.1.0] - 2026-12-31
 ### Added
 - **First App:** PekBooks can be built and opened. It shows its name and has the duck with a "PekBooks" sign as its icon, but no books yet.
