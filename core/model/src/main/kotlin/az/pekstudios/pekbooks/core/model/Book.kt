@@ -1,5 +1,7 @@
 package az.pekstudios.pekbooks.core.model
 
+import java.io.File
+
 /** A book in "My books". */
 data class Book(
     val id: BookId,
@@ -8,4 +10,6 @@ data class Book(
     val author: String? = null,
     /** How far it is read, from 0 to 1. Null when that is not known. */
     val progress: Double? = null,
+    /** A small picture. Null when the book has none. */
+    val cover: File? = null,
 )

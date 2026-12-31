@@ -5,6 +5,10 @@ All notable changes to PekBooks will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.8] - 2026-12-31
+### Added
+- **Covers:** "My books" shows the cover of each book. The app keeps only a small picture of it.
+
 ## [0.1.7] - 2026-12-31
 ### Added
 - **My Books:** The first screen lists the books you opened, with the author and how far you have read. The last one you read comes first, and one tap opens it again. A book can be removed: only the copy in PekBooks is deleted, your own file stays.

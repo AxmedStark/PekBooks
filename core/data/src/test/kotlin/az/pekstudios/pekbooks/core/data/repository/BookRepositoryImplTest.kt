@@ -5,10 +5,9 @@ import android.database.SQLException
 import androidx.test.core.app.ApplicationProvider
 import az.pekstudios.pekbooks.core.book.BookFileOpener
 import az.pekstudios.pekbooks.core.data.book.BookCopies
+import az.pekstudios.pekbooks.core.data.book.BookCovers
 import az.pekstudios.pekbooks.core.data.book.CopyLimits
 import az.pekstudios.pekbooks.core.data.book.TestFileApp
-import az.pekstudios.pekbooks.core.database.BookDao
-import az.pekstudios.pekbooks.core.database.BookRow
 import az.pekstudios.pekbooks.core.model.Book
 import az.pekstudios.pekbooks.core.model.BookId
 import az.pekstudios.pekbooks.core.testing.epubWith
@@ -16,11 +15,7 @@ import az.pekstudios.platform.common.DataError
 import az.pekstudios.platform.common.PekResult
 import az.pekstudios.platform.common.getOrNull
 import com.google.common.truth.Truth.assertThat
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
@@ -172,28 +167,8 @@ class BookRepositoryImplTest {
         assertThat(books.all.first()).isEmpty()
     }
 
-    private class FakeBookDao : BookDao {
-        private val books = MutableStateFlow(emptyList<BookRow>())
-        var error: SQLException? = null
-
-        override fun all(): Flow<List<BookRow>> = error?.let { flow { throw it } } ?: books
-
-        override suspend fun save(id: String, title: String, author: String?) = change { books ->
-            listOf(BookRow(id, title, author, null)) + books.filter { it.id != id }
-        }
-
-        override suspend fun markOpened(id: String) = change { books -> books.sortedByDescending { it.id == id } }
-
-        override suspend fun remove(id: String) = change { books -> books.filter { it.id != id } }
-
-        private fun change(change: (List<BookRow>) -> List<BookRow>) {
-            error?.let { throw it }
-            books.update(change)
-        }
-    }
-
     private fun repository(limits: CopyLimits = CopyLimits()) =
-        BookRepositoryImpl(BookCopies(context, BookFileOpener(), limits), dao)
+        BookRepositoryImpl(BookCopies(context, BookFileOpener(), BookCovers(context), limits), dao)
 
     private fun filesOfTheApp() = File(context.filesDir, "books").walk().filter { it.isFile }.toList()
 
