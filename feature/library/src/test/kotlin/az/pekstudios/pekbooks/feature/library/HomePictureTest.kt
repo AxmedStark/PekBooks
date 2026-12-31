@@ -7,12 +7,15 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** Compares the first screen with its saved picture. */
+/** Compares the first screen with its saved pictures. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w360dp-h720dp-xhdpi")
 class HomePictureTest {
 
     @Test
-    fun `the first screen`() = captureRoboImage("src/test/pictures/home.png") { HomePreview() }
+    fun `without books`() = captureRoboImage("src/test/pictures/home.png") { NoBooksPreview() }
+
+    @Test
+    fun `with books`() = captureRoboImage("src/test/pictures/books.png") { MyBooksPreview() }
 }

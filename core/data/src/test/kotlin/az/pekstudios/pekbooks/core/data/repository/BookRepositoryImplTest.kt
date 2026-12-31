@@ -1,17 +1,26 @@
 package az.pekstudios.pekbooks.core.data.repository
 
 import android.app.Application
+import android.database.SQLException
 import androidx.test.core.app.ApplicationProvider
 import az.pekstudios.pekbooks.core.book.BookFileOpener
 import az.pekstudios.pekbooks.core.data.book.BookCopies
 import az.pekstudios.pekbooks.core.data.book.CopyLimits
 import az.pekstudios.pekbooks.core.data.book.TestFileApp
+import az.pekstudios.pekbooks.core.database.BookDao
+import az.pekstudios.pekbooks.core.database.BookRow
+import az.pekstudios.pekbooks.core.model.Book
 import az.pekstudios.pekbooks.core.model.BookId
 import az.pekstudios.pekbooks.core.testing.epubWith
 import az.pekstudios.platform.common.DataError
 import az.pekstudios.platform.common.PekResult
 import az.pekstudios.platform.common.getOrNull
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
@@ -26,6 +35,7 @@ class BookRepositoryImplTest {
 
     private val fileApp = TestFileApp.start()
     private val context = ApplicationProvider.getApplicationContext<Application>()
+    private val dao = FakeBookDao()
     private val books = repository()
 
     /** The other app gives its file only for a while. */
@@ -112,8 +122,78 @@ class BookRepositoryImplTest {
         assertThat(filesOfTheApp()).isEmpty()
     }
 
+    @Test
+    fun `an opened book is in the list with its title and author`() = runTest {
+        val id = books.add(fileApp.addFile("1", epubWith("Space\n  Duck", "Ann Frog"))).getOrNull()!!
+
+        assertThat(books.all.first()).containsExactly(Book(id, "Space Duck", "Ann Frog"))
+    }
+
+    @Test
+    fun `a book without a title gets the name of its file`() = runTest {
+        books.add(fileApp.addFile("My duck.epub", epubWith("")))
+        books.add(fileApp.addFile("Утка.FB2.zip", epubWith(" ", "Ann")))
+
+        assertThat(books.all.first().map { it.title }).containsExactly("Утка", "My duck").inOrder()
+        assertThat(books.all.first().map { it.author }).containsExactly("Ann", null).inOrder()
+    }
+
+    @Test
+    fun `reading a book moves it to the start of the list`() = runTest {
+        val duck = books.add(fileApp.addFile("1", KITAB)).getOrNull()!!
+        val frog = books.add(fileApp.addFile("2", epubWith("Frog"))).getOrNull()!!
+
+        books.file(duck)
+
+        assertThat(books.all.first().map { it.id }).containsExactly(duck, frog).inOrder()
+    }
+
+    @Test
+    fun `a removed book leaves the list and the phone`() = runTest {
+        val duck = books.add(fileApp.addFile("1", KITAB)).getOrNull()!!
+        val frog = books.add(fileApp.addFile("2", epubWith("Frog"))).getOrNull()!!
+
+        books.remove(duck)
+
+        assertThat(books.all.first().map { it.id }).containsExactly(frog)
+        assertThat(books.file(duck)).isEqualTo(UNAVAILABLE)
+        assertThat(filesOfTheApp()).hasSize(1)
+    }
+
+    /** For example because the phone has no space left. */
+    @Test
+    fun `a broken list does not stop the reading, and removes no file`() = runTest {
+        dao.error = SQLException("disk full")
+
+        val id = books.add(fileApp.addFile("1", KITAB)).getOrNull()!!
+        books.remove(id)
+
+        assertThat(books.file(id)).isInstanceOf(PekResult.Success::class.java)
+        assertThat(books.all.first()).isEmpty()
+    }
+
+    private class FakeBookDao : BookDao {
+        private val books = MutableStateFlow(emptyList<BookRow>())
+        var error: SQLException? = null
+
+        override fun all(): Flow<List<BookRow>> = error?.let { flow { throw it } } ?: books
+
+        override suspend fun save(id: String, title: String, author: String?) = change { books ->
+            listOf(BookRow(id, title, author, null)) + books.filter { it.id != id }
+        }
+
+        override suspend fun markOpened(id: String) = change { books -> books.sortedByDescending { it.id == id } }
+
+        override suspend fun remove(id: String) = change { books -> books.filter { it.id != id } }
+
+        private fun change(change: (List<BookRow>) -> List<BookRow>) {
+            error?.let { throw it }
+            books.update(change)
+        }
+    }
+
     private fun repository(limits: CopyLimits = CopyLimits()) =
-        BookRepositoryImpl(BookCopies(context, BookFileOpener(), limits))
+        BookRepositoryImpl(BookCopies(context, BookFileOpener(), limits), dao)
 
     private fun filesOfTheApp() = File(context.filesDir, "books").walk().filter { it.isFile }.toList()
 
