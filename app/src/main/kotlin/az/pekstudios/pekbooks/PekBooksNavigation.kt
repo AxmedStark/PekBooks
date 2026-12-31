@@ -24,7 +24,7 @@ internal data class OpenFileRoute(val address: String)
 
 internal fun NavGraphBuilder.pekBooksScreens(navController: NavController) {
     composable<HomeRoute> {
-        HomeScreen(onFileChosen = navController::openFile)
+        HomeScreen(onBookClick = navController::openReader, onFileChosen = navController::openFile)
     }
 
     composable<OpenFileRoute> { backStackEntry ->

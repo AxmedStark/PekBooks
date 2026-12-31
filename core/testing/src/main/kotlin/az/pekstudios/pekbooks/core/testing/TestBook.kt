@@ -3,7 +3,7 @@ package az.pekstudios.pekbooks.core.testing
 import az.pekstudios.platform.testing.zipOf
 
 /** An EPUB with two chapters, "One" and "Two". Made here, so that no real book has to be in the repo. */
-fun epubWith(title: String): ByteArray = zipOf(
+fun epubWith(title: String, author: String = ""): ByteArray = zipOf(
     "META-INF/container.xml" to
         """
         <container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
@@ -13,7 +13,8 @@ fun epubWith(title: String): ByteArray = zipOf(
         """
         <package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id">
         <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
-        <dc:identifier id="id">test</dc:identifier><dc:title>$title</dc:title><dc:language>en</dc:language></metadata>
+        <dc:identifier id="id">test</dc:identifier><dc:title>$title</dc:title><dc:creator>$author</dc:creator>
+        <dc:language>en</dc:language></metadata>
         <manifest>
         <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
         <item id="one" href="1.xhtml" media-type="application/xhtml+xml"/>

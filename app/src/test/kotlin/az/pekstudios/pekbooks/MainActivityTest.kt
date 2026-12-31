@@ -3,6 +3,7 @@ package az.pekstudios.pekbooks
 import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -30,8 +31,8 @@ class MainActivityTest {
 
     @Test
     fun `the app starts and offers to open a book`() {
+        assertFirstScreen()
         compose.onNodeWithText("PekBooks").assertIsDisplayed()
-        compose.onNodeWithText("Open a book").assertIsDisplayed()
     }
 
     @Test
@@ -40,7 +41,7 @@ class MainActivityTest {
 
         compose.onNodeWithContentDescription("Back").performClick()
 
-        compose.onNodeWithText("Open a book").assertIsDisplayed()
+        assertFirstScreen()
     }
 
     @Test
@@ -49,7 +50,7 @@ class MainActivityTest {
 
         compose.runOnUiThread { repeat(2) { navController.leaveReader() } }
 
-        compose.onNodeWithText("Open a book").assertIsDisplayed()
+        assertFirstScreen()
     }
 
     /** Samsung phones can stop drawing for good when an app is opened about four seconds after it was left. */
@@ -63,6 +64,12 @@ class MainActivityTest {
 
             assertThat(window.wasInvalidated()).isTrue()
         }
+    }
+
+    /** The list of books is read in the background first. */
+    private fun assertFirstScreen() {
+        compose.waitUntil(TIMEOUT_MS) { compose.onAllNodesWithText("Open a book").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Open a book").assertIsDisplayed()
     }
 
     private fun openReader() {
@@ -79,5 +86,6 @@ class MainActivityTest {
 
     private companion object {
         val BOOK = BookId("copy:1")
+        const val TIMEOUT_MS = 10_000L
     }
 }

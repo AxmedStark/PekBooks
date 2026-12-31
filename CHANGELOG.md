@@ -5,6 +5,10 @@ All notable changes to PekBooks will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.7] - 2026-12-31
+### Added
+- **My Books:** The first screen lists the books you opened, with the author and how far you have read. The last one you read comes first, and one tap opens it again. A book can be removed: only the copy in PekBooks is deleted, your own file stays.
+
 ## [0.1.6] - 2026-12-31
 ### Fixed
 - **First Lines of a Book:** The bars at the top and bottom covered the first and last lines of a page when a book was opened. Now a book opens without them, and a tap in the middle of the page shows them.
