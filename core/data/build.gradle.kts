@@ -12,6 +12,7 @@ dependencies {
     api(projects.core.domain)
     implementation(projects.core.book)
     implementation(projects.core.database)
+    implementation(projects.platform.files)
     implementation(projects.platform.otherApps)
 
     implementation(libs.androidx.core.ktx)

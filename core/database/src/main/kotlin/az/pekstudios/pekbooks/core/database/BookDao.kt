@@ -29,4 +29,15 @@ interface BookDao {
 
     @Query("DELETE FROM book WHERE id = :id")
     suspend fun remove(id: String)
+
+    /** The addresses of the files that the books of the list came from. */
+    @Query("SELECT address FROM book_source WHERE bookId IN (SELECT id FROM book)")
+    fun sources(): Flow<List<String>>
+
+    /** A file that was replaced by another book belongs to the new one. */
+    @Query("INSERT OR REPLACE INTO book_source (address, bookId) VALUES (:address, :bookId)")
+    suspend fun saveSource(address: String, bookId: String)
+
+    @Query("DELETE FROM book_source WHERE bookId = :bookId")
+    suspend fun removeSources(bookId: String)
 }

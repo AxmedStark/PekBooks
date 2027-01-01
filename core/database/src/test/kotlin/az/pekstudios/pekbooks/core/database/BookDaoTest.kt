@@ -58,5 +58,26 @@ class BookDaoTest {
         assertThat(ids()).containsExactly("b")
     }
 
+    @Test
+    fun `the files of a book are known until it is removed`() = runTest {
+        dao.save("a", "Duck", null)
+        dao.saveSource("file 1", "a")
+        dao.saveSource("file 2", "a")
+        dao.save("b", "Frog", null)
+        dao.saveSource("file 3", "b")
+        assertThat(dao.sources().first()).containsExactly("file 1", "file 2", "file 3")
+
+        // Opened again.
+        dao.save("a", "Duck", null)
+        assertThat(dao.sources().first()).hasSize(3)
+
+        dao.remove("a")
+        assertThat(dao.sources().first()).containsExactly("file 3")
+
+        dao.removeSources("a")
+        dao.save("a", "Duck", null)
+        assertThat(dao.sources().first()).containsExactly("file 3")
+    }
+
     private suspend fun ids() = dao.all().first().map { it.id }
 }

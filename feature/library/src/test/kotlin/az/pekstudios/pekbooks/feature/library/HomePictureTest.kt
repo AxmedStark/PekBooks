@@ -18,4 +18,7 @@ class HomePictureTest {
 
     @Test
     fun `with books`() = captureRoboImage("src/test/pictures/books.png") { MyBooksPreview() }
+
+    @Test
+    fun `with a folder`() = captureRoboImage("src/test/pictures/folder.png") { FolderPreview() }
 }
