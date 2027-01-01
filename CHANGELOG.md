@@ -5,6 +5,10 @@ All notable changes to PekBooks will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.14] - 2027-01-02
+### Added
+- **Back to the Text:** After a tap on a note or on another link inside the book, Back returns to the page where you were. After some more pages you are reading there, and Back leaves the book again.
+
 ## [0.1.13] - 2027-01-02
 ### Added
 - **Open With PekBooks:** Tap a book in the browser's downloads, in a file app or in a message, and choose PekBooks. It makes its own copy and opens it, and the book stays in "My books".

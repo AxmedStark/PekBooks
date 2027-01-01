@@ -42,12 +42,15 @@ import org.readium.r2.shared.util.mediatype.MediaType
 @Composable
 fun ReaderScreen(bookId: BookId, onBackClick: () -> Unit, viewModel: ReaderViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val pages = remember { BookPagesState() }
+    val placesBeforeLinks = rememberSaveable(saver = PlacesBeforeLinks.Saver) { PlacesBeforeLinks() }
+    val pages = remember { BookPagesState(placesBeforeLinks) }
 
     LaunchedEffect(bookId) {
         viewModel.open(bookId)
     }
 
+    // Before the content, whose panel and contents list have to close first.
+    BackToText(placesBeforeLinks, onReturn = pages::open)
     ReaderContent(
         uiState = uiState,
         onBackClick = onBackClick,
