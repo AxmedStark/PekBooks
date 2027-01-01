@@ -11,6 +11,8 @@ import kotlinx.coroutines.withContext
 import org.readium.r2.shared.InternalReadiumApi
 import org.readium.r2.shared.util.Try
 import org.readium.r2.shared.util.Url
+import org.readium.r2.shared.util.archive.ArchiveProperties
+import org.readium.r2.shared.util.archive.archive
 import org.readium.r2.shared.util.data.Container
 import org.readium.r2.shared.util.data.ReadError
 import org.readium.r2.shared.util.data.ReadTry
@@ -35,14 +37,22 @@ internal class BookFiles(private val zip: SafeZip, private val limits: BookLimit
         }
     }
 
+    private val allBytes = items.values.sumOf { it.pageBytes }
+
     override val entries: Set<Url> get() = items.keys
 
     override fun get(url: Url): Resource? {
         val item = items[url] ?: items[url.removeFragment().removeQuery()] ?: return null
-        return InMemoryResource(sourceUrl = null, properties = Resource.Properties()) { read(item) }
+        return InMemoryResource(sourceUrl = null, properties = lengthOf(item.countedBytes)) { read(item) }
     }
 
     override fun close() = zip.close()
+
+    /** The zip may lie about it, or have a lot of pictures. */
+    private val ZipItem.pageBytes: Long get() = size.coerceIn(0, limits.pageBytes.toLong())
+
+    private val ZipItem.countedBytes: Long
+        get() = if (allBytes > limits.countedBytes) pageBytes * limits.countedBytes / allBytes else pageBytes
 
     private suspend fun read(item: ZipItem): ReadTry<ByteArray> = withContext(Dispatchers.IO) {
         try {
@@ -58,4 +68,12 @@ internal class BookFiles(private val zip: SafeZip, private val limits: BookLimit
         !startsWith("/") && '\\' !in this && split('/').none { it == ".." || it.isEmpty() }
 
     private fun String.isReadium(): Boolean = removePrefix("./").startsWith(READIUM_FOLDER, ignoreCase = true)
+}
+
+/**
+ * Readium needs the length of every page for the progress. Without this it would read and clean the
+ * whole book on the main thread, every time it opens.
+ */
+internal fun lengthOf(bytes: Long) = Resource.Properties {
+    archive = ArchiveProperties(entryLength = bytes, isEntryCompressed = true)
 }

@@ -38,7 +38,7 @@ internal class MemoryFiles(files: Map<String, ByteArray>) : Container<Resource> 
 
     override fun get(url: Url): Resource? {
         val bytes = files[url.removeFragment().removeQuery()] ?: return null
-        return InMemoryResource(sourceUrl = null, properties = Resource.Properties()) { Try.success(bytes) }
+        return InMemoryResource(sourceUrl = null, properties = lengthOf(bytes.size.toLong())) { Try.success(bytes) }
     }
 
     override fun close() = Unit
