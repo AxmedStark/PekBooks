@@ -5,6 +5,11 @@
     <string name="add_bookmark">Add a bookmark</string>
     <string name="remove_bookmark">Remove the bookmark</string>
     <string name="remove_bookmark_at">Remove the bookmark at %1$d %%</string>
+    <string name="search">Search</string>
+    <string name="search_in_book">Search in this book</string>
+    <string name="clear_search">Clear</string>
+    <string name="nothing_found">Nothing found for “%1$s”</string>
+    <string name="found_limit">Only the first %1$d places are shown. Search for more words to see fewer.</string>
     <string name="page">Page %1$d</string>
     <string name="page_of">%1$d / %2$d</string>
     <string name="show_or_hide_bars">show or hide the title and page number</string>

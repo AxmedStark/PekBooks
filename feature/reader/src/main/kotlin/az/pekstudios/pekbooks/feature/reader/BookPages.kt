@@ -18,10 +18,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.fragment.app.FragmentActivity
 import androidx.fragment.app.FragmentContainerView
 import androidx.fragment.app.commitNow
+import org.readium.r2.navigator.DecorableNavigator
+import org.readium.r2.navigator.Decoration
 import org.readium.r2.navigator.HyperlinkNavigator
 import org.readium.r2.navigator.epub.EpubNavigatorFactory
 import org.readium.r2.navigator.epub.EpubNavigatorFragment
@@ -34,6 +38,11 @@ import org.readium.r2.shared.publication.Link
 import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.publication.Publication
 import org.readium.r2.shared.util.AbsoluteUrl
+
+/** Can be seen on light, sepia and dark pages. */
+private val FOUND_COLOR = Color(0xFFFFC107)
+
+private const val FOUND = "found"
 
 /**
  * The text of the book, shown by Readium. A tap on the left or right edge turns the page, any
@@ -110,6 +119,11 @@ internal fun BookPages(
 
     LaunchedEffect(state.navigator, preferences) {
         (state.navigator as? EpubNavigatorFragment)?.submitPreferences(preferences)
+    }
+    LaunchedEffect(state.navigator, state.marked) {
+        val style = Decoration.Style.Highlight(tint = FOUND_COLOR.toArgb())
+        val marks = listOfNotNull(state.marked).map { Decoration(FOUND, it, style) }
+        (state.navigator as? DecorableNavigator)?.applyDecorations(marks, group = FOUND)
     }
     LaunchedEffect(state.navigator) {
         state.navigator?.currentLocator?.collect {

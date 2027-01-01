@@ -21,6 +21,10 @@ private val SETTLE_TIME = 150.milliseconds
 internal class BookPagesState(val placesBeforeLinks: PlacesBeforeLinks, private val scope: CoroutineScope) {
     internal var navigator: Navigator? by mutableStateOf(null)
     private var secondJump: Job? = null
+    private var found: Locator? by mutableStateOf(null)
+
+    /** The words that were searched for, to be marked on the page. Whoever reads on does not need the mark any more. */
+    val marked: Locator? get() = found.takeUnless { placesBeforeLinks.isEmpty }
 
     /** Opens a chapter. That is a new place to read, with no way back to a link. */
     fun open(link: Link) {
@@ -40,22 +44,36 @@ internal class BookPagesState(val placesBeforeLinks: PlacesBeforeLinks, private 
         open(place)
     }
 
+    /** Opens a place that the search found. Back goes to the text from before the search, also after many places. */
+    fun openFound(place: Locator) {
+        val placeBefore = if (marked == null) navigator?.currentLocator?.value else placesBeforeLinks.takeLast()
+        placeBefore?.let(placesBeforeLinks::onLinkClick)
+        open(place)
+        found = place
+        jumpAgain { it.go(place, animated = false) }
+    }
+
     fun open(place: Locator) {
+        found = null
         secondJump?.cancel()
         navigator?.go(place, animated = false)
+    }
+
+    private fun jump(link: Link) {
+        found = null
+        secondJump?.cancel()
+        navigator?.go(link, animated = false)
+        if (link.url().fragment != null) jumpAgain { it.go(link, animated = false) }
     }
 
     /**
      * Readium moves another page to its start before it looks for the place. A page that stood there
      * before does not notice the move, and stays at the start. Asking again brings it to the place.
      */
-    private fun jump(link: Link) {
-        secondJump?.cancel()
-        navigator?.go(link, animated = false)
-        if (link.url().fragment == null) return
+    private fun jumpAgain(jump: (Navigator) -> Unit) {
         secondJump = scope.launch {
             delay(SETTLE_TIME)
-            navigator?.go(link, animated = false)
+            navigator?.let(jump)
         }
     }
 }
