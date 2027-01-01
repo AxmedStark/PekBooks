@@ -1,8 +1,13 @@
 package az.pekstudios.pekbooks.feature.reader
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -18,10 +23,14 @@ private val SETTLE_TIME = 150.milliseconds
 
 /** The pages that are on the screen, so that other parts of the reader can turn them. */
 @Stable
-internal class BookPagesState(val placesBeforeLinks: PlacesBeforeLinks, private val scope: CoroutineScope) {
+internal class BookPagesState(
+    val placesBeforeLinks: PlacesBeforeLinks,
+    private val scope: CoroutineScope,
+    found: MutableState<Locator?> = mutableStateOf(null),
+) {
     internal var navigator: Navigator? by mutableStateOf(null)
     private var secondJump: Job? = null
-    private var found: Locator? by mutableStateOf(null)
+    private var found by found
 
     /** The words that were searched for, to be marked on the page. Whoever reads on does not need the mark any more. */
     val marked: Locator? get() = found.takeUnless { placesBeforeLinks.isEmpty }
@@ -76,4 +85,13 @@ internal class BookPagesState(val placesBeforeLinks: PlacesBeforeLinks, private 
             navigator?.let(jump)
         }
     }
+}
+
+@Composable
+internal fun rememberBookPagesState(): BookPagesState {
+    val placesBeforeLinks = rememberSaveable(saver = PlacesBeforeLinks.Saver) { PlacesBeforeLinks() }
+    // Turning the phone makes the screen again, and the words should still be marked then.
+    val found = rememberSaveable { mutableStateOf<Locator?>(null) }
+    val scope = rememberCoroutineScope()
+    return remember { BookPagesState(placesBeforeLinks, scope, found) }
 }

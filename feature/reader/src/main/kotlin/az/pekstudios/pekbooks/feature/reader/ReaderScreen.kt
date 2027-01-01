@@ -15,7 +15,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -52,9 +51,7 @@ fun ReaderScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val bookmarks by bookmarksViewModel.bookmarks.collectAsStateWithLifecycle()
     val search by searchViewModel.uiState.collectAsStateWithLifecycle()
-    val placesBeforeLinks = rememberSaveable(saver = PlacesBeforeLinks.Saver) { PlacesBeforeLinks() }
-    val scope = rememberCoroutineScope()
-    val pages = remember { BookPagesState(placesBeforeLinks, scope) }
+    val pages = rememberBookPagesState()
 
     LaunchedEffect(bookId) {
         viewModel.open(bookId)
@@ -63,7 +60,7 @@ fun ReaderScreen(
     val page = remember(uiState.book, uiState.place, uiState.page) { uiState.currentBookmark() }
 
     // Before the content, whose panel and contents list have to close first.
-    BackToText(placesBeforeLinks, onReturn = pages::open)
+    BackToText(pages.placesBeforeLinks, onReturn = pages::open)
     ReaderContent(
         uiState = uiState,
         onBackClick = onBackClick,
