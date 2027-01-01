@@ -20,6 +20,9 @@ class ReaderPicturesTest {
     fun `the contents list`() = captureRoboImage("src/test/pictures/contents.png") { ContentsListPreview() }
 
     @Test
+    fun `the bookmarks`() = captureRoboImage("src/test/pictures/bookmarks.png") { BookmarksListPreview() }
+
+    @Test
     fun `how the text looks`() = captureRoboImage("src/test/pictures/look.png") { LookPanelPreview() }
 
     @Test

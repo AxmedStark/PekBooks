@@ -5,6 +5,10 @@ All notable changes to PekBooks will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.15] - 2027-01-02
+### Added
+- **Bookmarks:** Tap the bookmark at the top of a book to mark the page, and tap again to take the mark off. The list next to it shows all bookmarks of the book, with their chapter and how far they are in the book. This works for PDF books too.
+
 ## [0.1.14] - 2027-01-02
 ### Added
 - **Back to the Text:** After a tap on a note or on another link inside the book, Back returns to the page where you were. After some more pages you are reading there, and Back leaves the book again.

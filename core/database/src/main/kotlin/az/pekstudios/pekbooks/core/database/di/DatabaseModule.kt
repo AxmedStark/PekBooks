@@ -3,6 +3,7 @@ package az.pekstudios.pekbooks.core.database.di
 import android.content.Context
 import androidx.room.Room
 import az.pekstudios.pekbooks.core.database.BookDao
+import az.pekstudios.pekbooks.core.database.BookmarkDao
 import az.pekstudios.pekbooks.core.database.PekBooksDatabase
 import az.pekstudios.pekbooks.core.database.ReadingPlaceDao
 import dagger.Module
@@ -26,4 +27,7 @@ object DatabaseModule {
 
     @Provides
     fun provideBookDao(database: PekBooksDatabase): BookDao = database.bookDao()
+
+    @Provides
+    fun provideBookmarkDao(database: PekBooksDatabase): BookmarkDao = database.bookmarkDao()
 }

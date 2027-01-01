@@ -34,6 +34,12 @@ internal class BookPagesState(val placesBeforeLinks: PlacesBeforeLinks, private 
         jump(link)
     }
 
+    /** A new place to read too. */
+    fun openBookmark(place: Locator) {
+        placesBeforeLinks.forget()
+        open(place)
+    }
+
     fun open(place: Locator) {
         secondJump?.cancel()
         navigator?.go(place, animated = false)

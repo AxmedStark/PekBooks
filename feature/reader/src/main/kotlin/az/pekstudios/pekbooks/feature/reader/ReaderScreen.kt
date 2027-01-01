@@ -41,15 +41,23 @@ import org.readium.r2.shared.util.Url
 import org.readium.r2.shared.util.mediatype.MediaType
 
 @Composable
-fun ReaderScreen(bookId: BookId, onBackClick: () -> Unit, viewModel: ReaderViewModel = hiltViewModel()) {
+fun ReaderScreen(
+    bookId: BookId,
+    onBackClick: () -> Unit,
+    viewModel: ReaderViewModel = hiltViewModel(),
+    bookmarksViewModel: BookmarksViewModel = hiltViewModel(),
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val bookmarks by bookmarksViewModel.bookmarks.collectAsStateWithLifecycle()
     val placesBeforeLinks = rememberSaveable(saver = PlacesBeforeLinks.Saver) { PlacesBeforeLinks() }
     val scope = rememberCoroutineScope()
     val pages = remember { BookPagesState(placesBeforeLinks, scope) }
 
     LaunchedEffect(bookId) {
         viewModel.open(bookId)
+        bookmarksViewModel.open(bookId)
     }
+    val page = remember(uiState.book, uiState.place, uiState.page) { uiState.currentBookmark() }
 
     // Before the content, whose panel and contents list have to close first.
     BackToText(placesBeforeLinks, onReturn = pages::open)
@@ -60,6 +68,13 @@ fun ReaderScreen(bookId: BookId, onBackClick: () -> Unit, viewModel: ReaderViewM
         onChapterClick = pages::open,
         onLookChange = viewModel::onLookChange,
         onPageShown = viewModel::onPageShown,
+        bookmarks = PageBookmarks(
+            all = bookmarks,
+            isPageMarked = remember(page, bookmarks) { page != null && bookmarks.any(page::isSamePageAs) },
+            onToggle = page?.let { { bookmarksViewModel.toggle(it) } },
+            onRemove = bookmarksViewModel::remove,
+        ),
+        onBookmarkClick = pages::openBookmark,
     ) { book, onTap, onLinkClick ->
         val preferences = uiState.look.toPreferences(isSystemInDarkTheme())
         BookPages(book, uiState.place, preferences, pages, viewModel::onPlaceChange, onTap, onLinkClick)
@@ -75,6 +90,8 @@ internal fun ReaderContent(
     onChapterClick: (Link) -> Unit,
     onLookChange: (ReadingLook) -> Unit,
     onPageShown: (Int) -> Unit,
+    bookmarks: PageBookmarks = PageBookmarks(),
+    onBookmarkClick: (Locator) -> Unit = {},
     pages: @Composable (book: Publication, onTap: () -> Unit, onLinkClick: (AbsoluteUrl) -> Unit) -> Unit,
 ) {
     val book = uiState.book
@@ -84,11 +101,28 @@ internal fun ReaderContent(
     Box(modifier = Modifier.fillMaxSize().background(background)) {
         when {
             book is BookFile.Text ->
-                OpenText(book.publication, uiState, onBackClick, onChapterClick, onLookChange, pages)
+                OpenText(
+                    book.publication,
+                    uiState,
+                    onBackClick,
+                    onChapterClick,
+                    onLookChange,
+                    bookmarks,
+                    onBookmarkClick,
+                    pages,
+                )
 
             book is BookFile.Pdf -> {
                 val drawer = remember(book) { PdfDrawer(book.pages) }
-                OpenPdf(uiState.title, book.pages.pageCount, uiState.page, drawer::draw, onBackClick, onPageShown)
+                OpenPdf(
+                    uiState.title,
+                    book.pages.pageCount,
+                    uiState.page,
+                    drawer::draw,
+                    onBackClick,
+                    onPageShown,
+                    bookmarks,
+                )
             }
 
             uiState.error != null -> {
@@ -114,6 +148,8 @@ private fun BoxScope.OpenText(
     onBackClick: () -> Unit,
     onChapterClick: (Link) -> Unit,
     onLookChange: (ReadingLook) -> Unit,
+    bookmarks: PageBookmarks,
+    onBookmarkClick: (Locator) -> Unit,
     pages: @Composable (book: Publication, onTap: () -> Unit, onLinkClick: (AbsoluteUrl) -> Unit) -> Unit,
 ) {
     val chapters = remember(book) { book.chapters() }
@@ -130,7 +166,11 @@ private fun BoxScope.OpenText(
     if (areBarsShown) {
         TitleBar(book.metadata.title ?: uiState.title, onBackClick) {
             LookButton(onClick = { isLookShown = !isLookShown })
-            if (chapters.isNotEmpty()) ContentsButton(onClick = { areContentsShown = true })
+            bookmarks.onToggle?.let { BookmarkButton(bookmarks.isPageMarked, onClick = it) }
+            when {
+                chapters.isNotEmpty() -> ContentsButton(onClick = { areContentsShown = true })
+                bookmarks.all.isNotEmpty() -> BookmarksButton(onClick = { areContentsShown = true })
+            }
         }
         val bottom = Modifier.align(Alignment.BottomCenter)
         if (isLookShown) {
@@ -146,15 +186,28 @@ private fun BoxScope.OpenText(
     }
 
     if (areContentsShown) {
+        val showPage = {
+            areContentsShown = false
+            areBarsShown = false
+            isLookShown = false
+        }
         BackHandler { areContentsShown = false }
         ContentsList(
             chapters = chapters,
+            bookmarks = bookmarks.all,
             onCloseClick = { areContentsShown = false },
             onChapterClick = {
-                areContentsShown = false
-                areBarsShown = false
-                isLookShown = false
+                showPage()
                 onChapterClick(it.link)
+            },
+            onBookmarkClick = {
+                showPage()
+                it.toLocator()?.let(onBookmarkClick)
+            },
+            onBookmarkRemove = {
+                // Nothing else would be left in the list.
+                if (chapters.isEmpty() && bookmarks.all.size == 1) areContentsShown = false
+                bookmarks.onRemove(it)
             },
         )
     }
@@ -184,7 +237,8 @@ internal fun ReaderPreview() = PekTheme {
         MediaType.XHTML,
         locations = Locator.Locations(totalProgression = 0.374),
     )
-    ReaderContent(ReaderUiState(PREVIEW_BOOK, place = place), {}, {}, {}, {}, {}) { _, onTap, _ ->
+    val bookmarks = PageBookmarks(PREVIEW_BOOKMARKS, isPageMarked = true, onToggle = {})
+    ReaderContent(ReaderUiState(PREVIEW_BOOK, place = place), {}, {}, {}, {}, {}, bookmarks) { _, onTap, _ ->
         // Shows the bars.
         LaunchedEffect(Unit) { onTap() }
     }
