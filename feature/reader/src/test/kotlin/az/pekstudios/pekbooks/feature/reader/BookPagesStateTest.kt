@@ -81,6 +81,61 @@ class BookPagesStateTest {
         assertThat(navigator.opened).containsExactly(NOTE, TEXT).inOrder()
     }
 
+    @Test
+    fun `a found place is marked, and can be undone like a link`() = runTest {
+        val pages = BookPagesState(places, scope = this).also { it.navigator = navigator }
+
+        pages.openFound(FOUND)
+        assertThat(navigator.opened).containsExactly(FOUND)
+        assertThat(pages.marked).isEqualTo(FOUND)
+
+        pages.open(checkNotNull(places.takeLast()))
+        assertThat(navigator.opened).containsExactly(FOUND, TEXT).inOrder()
+        assertThat(pages.marked).isNull()
+    }
+
+    /** From another chapter Readium may stop at the page that was open there before. */
+    @Test
+    fun `a found place is asked for again when the page has settled`() = runTest {
+        val pages = BookPagesState(places, scope = this).also { it.navigator = navigator }
+
+        pages.openFound(FOUND)
+        advanceUntilIdle()
+
+        assertThat(navigator.opened).containsExactly(FOUND, FOUND)
+    }
+
+    /** Whoever looks at ten places does not want to go back through all of them. */
+    @Test
+    fun `back from the second found place goes to the text, not to the first one`() = runTest {
+        val pages = BookPagesState(places, scope = this).also { it.navigator = navigator }
+
+        pages.openFound(FOUND)
+        navigator.currentLocator.value = FOUND
+        pages.openFound(FOUND.copy(title = "another"))
+
+        assertThat(pages.marked?.title).isEqualTo("another")
+        assertThat(places.takeLast()).isEqualTo(TEXT)
+        assertThat(places.isEmpty).isTrue()
+    }
+
+    @Test
+    fun `the mark goes away when the user reads on or opens something else`() = runTest {
+        val pages = BookPagesState(places, scope = this).also { it.navigator = navigator }
+        pages.openFound(FOUND)
+        assertThat(pages.marked).isEqualTo(FOUND)
+        repeat(20) { places.onPlaceChange() }
+        assertThat(pages.marked).isNull()
+
+        pages.openFound(FOUND)
+        pages.follow(NOTE)
+        assertThat(pages.marked).isNull()
+
+        pages.openFound(FOUND)
+        pages.openBookmark(TEXT)
+        assertThat(pages.marked).isNull()
+    }
+
     private class FakeNavigator : Navigator {
         val opened = mutableListOf<Any>()
 
@@ -94,6 +149,11 @@ class BookPagesStateTest {
     private companion object {
         val CHAPTER = Link(checkNotNull(Url("2.xhtml")))
         val NOTE = Link(checkNotNull(Url("2.xhtml#n18")))
+        val FOUND = Locator(
+            checkNotNull(Url("3.xhtml")),
+            MediaType.XHTML,
+            text = Locator.Text(highlight = "duck"),
+        )
         val TEXT = Locator(checkNotNull(Url("1.xhtml")), MediaType.XHTML)
     }
 }

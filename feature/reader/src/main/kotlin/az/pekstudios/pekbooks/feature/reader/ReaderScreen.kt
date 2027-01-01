@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,9 +47,11 @@ fun ReaderScreen(
     onBackClick: () -> Unit,
     viewModel: ReaderViewModel = hiltViewModel(),
     bookmarksViewModel: BookmarksViewModel = hiltViewModel(),
+    searchViewModel: SearchViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val bookmarks by bookmarksViewModel.bookmarks.collectAsStateWithLifecycle()
+    val search by searchViewModel.uiState.collectAsStateWithLifecycle()
     val placesBeforeLinks = rememberSaveable(saver = PlacesBeforeLinks.Saver) { PlacesBeforeLinks() }
     val scope = rememberCoroutineScope()
     val pages = remember { BookPagesState(placesBeforeLinks, scope) }
@@ -75,11 +78,19 @@ fun ReaderScreen(
             onRemove = bookmarksViewModel::remove,
         ),
         onBookmarkClick = pages::openBookmark,
+        search = BookSearch(search, searchViewModel::search, pages::openFound),
     ) { book, onTap, onLinkClick ->
         val preferences = uiState.look.toPreferences(isSystemInDarkTheme())
         BookPages(book, uiState.place, preferences, pages, viewModel::onPlaceChange, onTap, onLinkClick)
     }
 }
+
+/** What was searched for in the open book, and what the user can do with it. */
+internal data class BookSearch(
+    val state: SearchUiState = SearchUiState(),
+    val onSearch: (Publication, String) -> Unit = { _, _ -> },
+    val onFoundClick: (Locator) -> Unit = {},
+)
 
 /** [pages] shows the text of a book that has no fixed pages. */
 @Composable
@@ -92,6 +103,7 @@ internal fun ReaderContent(
     onPageShown: (Int) -> Unit,
     bookmarks: PageBookmarks = PageBookmarks(),
     onBookmarkClick: (Locator) -> Unit = {},
+    search: BookSearch = BookSearch(),
     pages: @Composable (book: Publication, onTap: () -> Unit, onLinkClick: (AbsoluteUrl) -> Unit) -> Unit,
 ) {
     val book = uiState.book
@@ -109,6 +121,7 @@ internal fun ReaderContent(
                     onLookChange,
                     bookmarks,
                     onBookmarkClick,
+                    search,
                     pages,
                 )
 
@@ -150,6 +163,7 @@ private fun BoxScope.OpenText(
     onLookChange: (ReadingLook) -> Unit,
     bookmarks: PageBookmarks,
     onBookmarkClick: (Locator) -> Unit,
+    search: BookSearch,
     pages: @Composable (book: Publication, onTap: () -> Unit, onLinkClick: (AbsoluteUrl) -> Unit) -> Unit,
 ) {
     val chapters = remember(book) { book.chapters() }
@@ -157,6 +171,7 @@ private fun BoxScope.OpenText(
     var areBarsShown by rememberSaveable { mutableStateOf(false) }
     var isLookShown by rememberSaveable { mutableStateOf(false) }
     var areContentsShown by rememberSaveable { mutableStateOf(false) }
+    var isSearchShown by rememberSaveable { mutableStateOf(false) }
     var link by rememberSaveable { mutableStateOf<String?>(null) }
 
     // With the panel open a tap only closes it.
@@ -165,6 +180,7 @@ private fun BoxScope.OpenText(
 
     if (areBarsShown) {
         TitleBar(book.metadata.title ?: uiState.title, onBackClick) {
+            SearchButton(onClick = { isSearchShown = true })
             LookButton(onClick = { isLookShown = !isLookShown })
             bookmarks.onToggle?.let { BookmarkButton(bookmarks.isPageMarked, onClick = it) }
             when {
@@ -185,33 +201,71 @@ private fun BoxScope.OpenText(
         HideSystemBars()
     }
 
+    val showPage = {
+        areContentsShown = false
+        isSearchShown = false
+        areBarsShown = false
+        isLookShown = false
+    }
+    OpenSearch(book, search, isSearchShown, onClose = { isSearchShown = false }, onPlaceOpen = showPage)
     if (areContentsShown) {
-        val showPage = {
-            areContentsShown = false
-            areBarsShown = false
-            isLookShown = false
-        }
-        BackHandler { areContentsShown = false }
-        ContentsList(
-            chapters = chapters,
-            bookmarks = bookmarks.all,
-            onCloseClick = { areContentsShown = false },
-            onChapterClick = {
-                showPage()
-                onChapterClick(it.link)
-            },
-            onBookmarkClick = {
-                showPage()
-                it.toLocator()?.let(onBookmarkClick)
-            },
-            onBookmarkRemove = {
-                // Nothing else would be left in the list.
-                if (chapters.isEmpty() && bookmarks.all.size == 1) areContentsShown = false
-                bookmarks.onRemove(it)
-            },
-        )
+        OpenContents(chapters, bookmarks, { areContentsShown = false }, showPage, onChapterClick, onBookmarkClick)
     }
     link?.let { LinkQuestion(address = it, onDismiss = { link = null }) }
+}
+
+@Composable
+private fun OpenSearch(
+    book: Publication,
+    search: BookSearch,
+    isShown: Boolean,
+    onClose: () -> Unit,
+    onPlaceOpen: () -> Unit,
+) {
+    // Also while it is closed, so that the next look at the same list starts where the last one ended.
+    val listState = rememberSaveable(search.state.text, saver = LazyListState.Saver) { LazyListState() }
+    if (!isShown) return
+    BackHandler(onBack = onClose)
+    SearchList(
+        state = search.state,
+        listState = listState,
+        onSearch = { search.onSearch(book, it) },
+        onFoundClick = {
+            onPlaceOpen()
+            search.onFoundClick(it)
+        },
+        onCloseClick = onClose,
+    )
+}
+
+@Composable
+private fun OpenContents(
+    chapters: List<Chapter>,
+    bookmarks: PageBookmarks,
+    onClose: () -> Unit,
+    onPlaceOpen: () -> Unit,
+    onChapterClick: (Link) -> Unit,
+    onBookmarkClick: (Locator) -> Unit,
+) {
+    BackHandler(onBack = onClose)
+    ContentsList(
+        chapters = chapters,
+        bookmarks = bookmarks.all,
+        onCloseClick = onClose,
+        onChapterClick = {
+            onPlaceOpen()
+            onChapterClick(it.link)
+        },
+        onBookmarkClick = {
+            onPlaceOpen()
+            it.toLocator()?.let(onBookmarkClick)
+        },
+        onBookmarkRemove = {
+            // Nothing else would be left in the list.
+            if (chapters.isEmpty() && bookmarks.all.size == 1) onClose()
+            bookmarks.onRemove(it)
+        },
+    )
 }
 
 internal val PREVIEW_BOOK = BookFile.Text(
