@@ -22,6 +22,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.fragment.app.FragmentActivity
 import androidx.fragment.app.FragmentContainerView
 import androidx.fragment.app.commitNow
+import org.readium.r2.navigator.HyperlinkNavigator
 import org.readium.r2.navigator.epub.EpubNavigatorFactory
 import org.readium.r2.navigator.epub.EpubNavigatorFragment
 import org.readium.r2.navigator.epub.EpubPreferences
@@ -29,6 +30,7 @@ import org.readium.r2.navigator.input.InputListener
 import org.readium.r2.navigator.input.TapEvent
 import org.readium.r2.navigator.util.DirectionalNavigationAdapter
 import org.readium.r2.shared.ExperimentalReadiumApi
+import org.readium.r2.shared.publication.Link
 import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.publication.Publication
 import org.readium.r2.shared.util.AbsoluteUrl
@@ -70,6 +72,11 @@ internal fun BookPages(
         val fragments = activity.supportFragmentManager
         val listener = object : EpubNavigatorFragment.Listener {
             override fun onExternalLinkActivated(url: AbsoluteUrl) = currentOnLinkClick(url)
+
+            override fun shouldFollowInternalLink(link: Link, context: HyperlinkNavigator.LinkContext?): Boolean {
+                state.follow(link)
+                return false
+            }
         }
         val navigator = EpubNavigatorFactory(book)
             .createFragmentFactory(
@@ -102,9 +109,12 @@ internal fun BookPages(
     }
 
     LaunchedEffect(state.navigator, preferences) {
-        state.navigator?.submitPreferences(preferences)
+        (state.navigator as? EpubNavigatorFragment)?.submitPreferences(preferences)
     }
     LaunchedEffect(state.navigator) {
-        state.navigator?.currentLocator?.collect { currentOnPlaceChange(it) }
+        state.navigator?.currentLocator?.collect {
+            state.placesBeforeLinks.onPlaceChange()
+            currentOnPlaceChange(it)
+        }
     }
 }

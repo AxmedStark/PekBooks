@@ -112,6 +112,7 @@ internal object PageCleaner {
         when {
             name.startsWith("on") || name in FORBIDDEN_ATTRIBUTES -> removeAttr(attribute.key)
             name in ADDRESSES && !isAllowed(element, address) -> removeAttr(attribute.key)
+            name == "href" && element == "a" -> attr(attribute.key, throughReader(safeAddress(attribute.value)))
             name in ADDRESSES -> attr(attribute.key, safeAddress(attribute.value))
             name == "style" || "url(" in address -> attr(attribute.key, cleanStyle(attribute.value))
         }
@@ -140,6 +141,17 @@ internal object PageCleaner {
     }
 }
 
+/**
+ * The web view follows a link to a place in the same page by itself: the page stops between two
+ * columns, and the reader does not know that the user left. A link that looks like another page
+ * goes to Readium, which finds the page without this mark.
+ */
+private fun throughReader(link: String): String {
+    val page = link.substringBefore('#')
+    val isToPlace = page != link && '?' !in page && SCHEME.find(page.trim().lowercase()) == null
+    return if (isToPlace) "$page?$JUMP#${link.substringAfter('#')}" else link
+}
+
 /** Readium's own files are there, and a book gets no file with such a name. */
 internal const val READIUM_FOLDER = "readium/"
 
@@ -160,6 +172,8 @@ internal const val RULES_FOR_PAGE = "default-src 'none'; " +
     "font-src 'self' https://*/$READIUM_FOLDER data:; " +
     "media-src 'self'; " +
     "base-uri 'none'; form-action 'none'"
+
+private const val JUMP = "jump"
 
 private const val XHTML = "http://www.w3.org/1999/xhtml"
 

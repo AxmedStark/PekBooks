@@ -14,6 +14,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -42,12 +43,16 @@ import org.readium.r2.shared.util.mediatype.MediaType
 @Composable
 fun ReaderScreen(bookId: BookId, onBackClick: () -> Unit, viewModel: ReaderViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val pages = remember { BookPagesState() }
+    val placesBeforeLinks = rememberSaveable(saver = PlacesBeforeLinks.Saver) { PlacesBeforeLinks() }
+    val scope = rememberCoroutineScope()
+    val pages = remember { BookPagesState(placesBeforeLinks, scope) }
 
     LaunchedEffect(bookId) {
         viewModel.open(bookId)
     }
 
+    // Before the content, whose panel and contents list have to close first.
+    BackToText(placesBeforeLinks, onReturn = pages::open)
     ReaderContent(
         uiState = uiState,
         onBackClick = onBackClick,
