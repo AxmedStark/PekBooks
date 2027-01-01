@@ -3,6 +3,7 @@ package az.pekstudios.pekbooks
 import android.app.Application
 import android.content.Intent
 import android.net.Uri
+import android.os.Looper
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -11,6 +12,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import az.pekstudios.pekbooks.core.testing.epubWith
+import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -69,6 +71,35 @@ class OpenWithTest {
         }
     }
 
+    /** The pages of the new book must not land in the old reader, that is about to go away. */
+    @Test
+    fun `a book can arrive while another one is read`() {
+        giveOutBook()
+        giveOutBook(FROG, "The Time Frog")
+
+        Robolectric.buildActivity(MainActivity::class.java).use { activity ->
+            activity.setup()
+            activity.newIntent(openWith(DUCK))
+            waitForReader(activity.get())
+            val duck = activity.get().supportFragmentManager.fragments.single()
+
+            // Frame by frame, like on a phone. Else the old reader is gone long before the new book is copied.
+            compose.mainClock.autoAdvance = false
+            activity.newIntent(openWith(FROG))
+            val fragments = activity.get().supportFragmentManager
+            compose.waitUntil(TIMEOUT_MS) {
+                compose.mainClock.advanceTimeByFrame()
+                shadowOf(Looper.getMainLooper()).idle()
+                fragments.fragments.any { it != duck }
+            }
+            compose.mainClock.autoAdvance = true
+            compose.waitForIdle()
+
+            val frog = fragments.fragments.single()
+            assertThat(frog.view?.isAttachedToWindow).isTrue()
+        }
+    }
+
     /** Android creates the activity again, with the same intent. */
     @Test
     fun `turning the phone does not open the file again`() {
@@ -109,11 +140,12 @@ class OpenWithTest {
         compose.runOnUiThread { activity.supportFragmentManager.fragments.isNotEmpty() }
     }
 
-    private fun giveOutBook() =
-        shadowOf(app.contentResolver).registerInputStream(Uri.parse(DUCK), epubWith(TITLE).inputStream())
+    private fun giveOutBook(address: String = DUCK, title: String = TITLE) =
+        shadowOf(app.contentResolver).registerInputStream(Uri.parse(address), epubWith(title).inputStream())
 
     private companion object {
         const val DUCK = "content://files.example/Duck.epub"
+        const val FROG = "content://files.example/Frog.epub"
         const val GONE = "content://files.example/gone"
         const val TITLE = "The Space Duck"
         const val FIRST_SCREEN = "Open a book"
