@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- No backup: it would upload the names of the user's own files. -->
     <application
@@ -12,10 +13,47 @@
 
         <activity
             android:name=".MainActivity"
-            android:exported="true">
+            android:exported="true"
+            android:launchMode="singleTop">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- "Open with": files that another app says are books. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:mimeType="application/epub+zip" />
+                <data android:mimeType="application/x-fictionbook+xml" />
+                <data android:mimeType="application/x-fictionbook" />
+                <data android:mimeType="application/fb2" />
+                <data android:mimeType="text/fb2+xml" />
+                <data android:mimeType="text/plain" />
+                <data android:mimeType="application/pdf" />
+            </intent-filter>
+
+            <!--
+                "Open with": files with the name of a book, when the other app does not know the type.
+                A pathPattern stops at the first point, so before Android 12 "Vol. 1.epub" is not found.
+            -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" android:host="*" android:mimeType="*/*" />
+                <data android:pathPattern=".*\\.epub" />
+                <data android:pathPattern=".*\\.fb2" />
+                <data android:pathPattern=".*\\.fb2\\.zip" />
+                <data android:pathPattern=".*\\.txt" />
+                <data android:pathPattern=".*\\.pdf" />
+                <data android:pathSuffix=".epub" tools:targetApi="31" />
+                <data android:pathSuffix=".fb2" tools:targetApi="31" />
+                <data android:pathSuffix=".fb2.zip" tools:targetApi="31" />
+                <data android:pathSuffix=".txt" tools:targetApi="31" />
+                <data android:pathSuffix=".pdf" tools:targetApi="31" />
             </intent-filter>
         </activity>
     </application>
