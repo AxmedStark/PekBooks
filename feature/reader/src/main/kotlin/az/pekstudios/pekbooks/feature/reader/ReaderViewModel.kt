@@ -3,24 +3,21 @@ package az.pekstudios.pekbooks.feature.reader
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import az.pekstudios.pekbooks.core.book.BookFile
-import az.pekstudios.pekbooks.core.book.BookOpener
-import az.pekstudios.pekbooks.core.domain.repository.BookRepository
 import az.pekstudios.pekbooks.core.domain.repository.ReadingLookRepository
 import az.pekstudios.pekbooks.core.domain.repository.ReadingPlaceRepository
+import az.pekstudios.pekbooks.core.domain.repository.TextAlphabetRepository
 import az.pekstudios.pekbooks.core.model.BookId
 import az.pekstudios.pekbooks.core.model.ReadingLook
 import az.pekstudios.pekbooks.core.model.ReadingPlace
+import az.pekstudios.pekbooks.core.model.TextAlphabet
 import az.pekstudios.platform.common.ApplicationScope
 import az.pekstudios.platform.common.DataError
-import az.pekstudios.platform.common.PekResult
-import az.pekstudios.platform.common.flatMap
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -37,15 +34,17 @@ data class ReaderUiState(
     /** The same for a PDF, whose places are its pages. Counted from 0. */
     val page: Int = 0,
     val look: ReadingLook = ReadingLook(),
+    /** What the user chose for a text file. Null is the guess of the app. */
+    val alphabet: TextAlphabet? = null,
     val error: DataError? = null,
 )
 
 @HiltViewModel
 class ReaderViewModel @Inject constructor(
-    private val bookRepository: BookRepository,
+    private val bookLoader: BookLoader,
     private val placeRepository: ReadingPlaceRepository,
     private val lookRepository: ReadingLookRepository,
-    private val bookOpener: BookOpener,
+    private val alphabetRepository: TextAlphabetRepository,
     @ApplicationScope private val applicationScope: CoroutineScope,
 ) : ViewModel() {
 
@@ -70,7 +69,7 @@ class ReaderViewModel @Inject constructor(
         val id = bookId ?: return
         if (place == _uiState.value.place) return
         _uiState.update { it.copy(place = place) }
-        save(id, ReadingPlace(place.toJSON().toString(), place.locations.totalProgression))
+        save(id, place.toReadingPlace())
     }
 
     /** The same for a PDF. */
@@ -89,6 +88,28 @@ class ReaderViewModel @Inject constructor(
         applicationScope.launch { lookRepository.save(_uiState.value.look) }
     }
 
+    /** The old pages stay until the new ones are there, so that the panel with the choice stays open. */
+    fun onAlphabetChange(alphabet: TextAlphabet?) {
+        val id = bookId ?: return
+        if (alphabet == _uiState.value.alphabet) return
+        _uiState.update { it.copy(alphabet = alphabet) }
+        // The newest one, as with the look.
+        applicationScope.launch { alphabetRepository.save(id, _uiState.value.alphabet) }
+        viewModelScope.launch {
+            withContext(NonCancellable) {
+                val opened = bookLoader.reopen(id, _uiState.value)
+                val old = _uiState.value
+                if (isLeft || old.alphabet != opened.alphabet) {
+                    opened.book?.let(::close)
+                } else {
+                    _uiState.value = opened.copy(look = old.look)
+                    old.book?.let(::close)
+                    opened.place?.let { save(id, it.toReadingPlace()) }
+                }
+            }
+        }
+    }
+
     override fun onCleared() {
         isLeft = true
         _uiState.value.book?.let(::close)
@@ -103,24 +124,10 @@ class ReaderViewModel @Inject constructor(
         viewModelScope.launch {
             // Whoever leaves in the middle must not leave an open file behind.
             withContext(NonCancellable) {
-                when (val book = bookRepository.file(id).flatMap { bookOpener.open(it) }) {
-                    is PekResult.Success -> show(id, book.data)
-                    is PekResult.Failure -> _uiState.value = ReaderUiState(error = book.error)
-                }
+                val opened = bookLoader.open(id)
+                if (isLeft) opened.book?.let(::close) else _uiState.value = opened
             }
         }
-    }
-
-    /** The look comes first, or the book would open in one look and jump to another. */
-    private suspend fun show(id: BookId, book: BookFile) {
-        val title = bookRepository.all.first().find { it.id == id }?.title.orEmpty()
-        val look = lookRepository.look.first()
-        val place = placeRepository.find(id)
-        val state = when (book) {
-            is BookFile.Text -> ReaderUiState(book, title, place = place?.position?.toLocator(), look = look)
-            is BookFile.Pdf -> ReaderUiState(book, title, page = place.toPage(book.pages.pageCount), look = look)
-        }
-        if (isLeft) close(book) else _uiState.value = state
     }
 
     private fun close(book: BookFile) {
@@ -128,4 +135,4 @@ class ReaderViewModel @Inject constructor(
     }
 }
 
-private fun ReadingPlace?.toPage(pageCount: Int): Int = (this?.position?.toIntOrNull() ?: 0).coerceIn(0, pageCount - 1)
+private fun Locator.toReadingPlace() = ReadingPlace(toJSON().toString(), locations.totalProgression)

@@ -9,6 +9,7 @@ android {
 }
 
 dependencies {
+    api(projects.core.model)
     api(projects.platform.common)
     // api: an open book is a Publication of Readium.
     api(libs.readium.shared)

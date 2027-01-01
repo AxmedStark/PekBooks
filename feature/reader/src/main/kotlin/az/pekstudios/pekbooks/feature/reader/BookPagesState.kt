@@ -62,6 +62,13 @@ internal class BookPagesState(
         jumpAgain { it.go(place, animated = false) }
     }
 
+    /** The search starts again, so Back does not go to the text from before it any more. */
+    fun forgetFound() {
+        placesBeforeLinks.forget()
+        secondJump?.cancel()
+        found = null
+    }
+
     fun open(place: Locator) {
         found = null
         secondJump?.cancel()

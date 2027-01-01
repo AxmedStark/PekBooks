@@ -6,6 +6,7 @@ import az.pekstudios.pekbooks.core.database.BookDao
 import az.pekstudios.pekbooks.core.database.BookmarkDao
 import az.pekstudios.pekbooks.core.database.PekBooksDatabase
 import az.pekstudios.pekbooks.core.database.ReadingPlaceDao
+import az.pekstudios.pekbooks.core.database.TextAlphabetDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -30,4 +31,7 @@ object DatabaseModule {
 
     @Provides
     fun provideBookmarkDao(database: PekBooksDatabase): BookmarkDao = database.bookmarkDao()
+
+    @Provides
+    fun provideTextAlphabetDao(database: PekBooksDatabase): TextAlphabetDao = database.textAlphabetDao()
 }

@@ -150,13 +150,13 @@ class Fb2BookTest {
             .isEqualTo(DataError.File.TooLarge)
     }
 
-    private suspend fun open(bytes: ByteArray, limits: BookLimits): PekResult<Publication> =
+    private suspend fun open(bytes: ByteArray, limits: BookLimits): PekResult<BookFile.Text> =
         BookFileOpener(limits).open(folder.newFile().apply { writeBytes(bytes) })
 
     private suspend fun opened(bytes: ByteArray): Publication {
         val result = open(bytes, BookLimits())
         assertThat(result).isInstanceOf(PekResult.Success::class.java)
-        return (result as PekResult.Success).data
+        return (result as PekResult.Success).data.publication
     }
 
     private fun problemOf(bytes: ByteArray, limits: BookLimits = BookLimits()) =

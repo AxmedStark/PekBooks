@@ -33,4 +33,12 @@
     <string name="margins_narrow">Narrow</string>
     <string name="margins_normal">Normal</string>
     <string name="margins_wide">Wide</string>
+    <string name="alphabet">Alphabet, if the letters look wrong</string>
+    <string name="alphabet_automatic">Automatic</string>
+    <string name="alphabet_unicode">Unicode</string>
+    <string name="alphabet_cyrillic_windows">Cyrillic (Windows)</string>
+    <string name="alphabet_cyrillic_koi8">Cyrillic (KOI8)</string>
+    <string name="alphabet_cyrillic_dos">Cyrillic (DOS)</string>
+    <string name="alphabet_turkish">Turkish, Western</string>
+    <string name="alphabet_central_european">Central European</string>
 </resources>

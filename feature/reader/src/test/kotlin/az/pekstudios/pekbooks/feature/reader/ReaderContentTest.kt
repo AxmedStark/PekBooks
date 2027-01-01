@@ -10,14 +10,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import az.pekstudios.pekbooks.core.book.BookFile
 import az.pekstudios.pekbooks.core.model.PageColors
 import az.pekstudios.pekbooks.core.model.ReadingLook
+import az.pekstudios.pekbooks.core.model.TextAlphabet
 import az.pekstudios.platform.common.DataError
 import az.pekstudios.platform.ui.theme.PekTheme
 import com.google.common.truth.Truth.assertThat
@@ -46,6 +49,7 @@ class ReaderContentTest {
 
     private var openedChapter: Link? = null
     private var newLook: ReadingLook? = null
+    private val alphabets = mutableListOf<TextAlphabet?>()
     private var isLeft = false
     private var retries = 0
 
@@ -113,6 +117,28 @@ class ReaderContentTest {
 
         compose.onNodeWithText("Sepia").performClick()
         assertThat(newLook).isEqualTo(ReadingLook(colors = PageColors.SEPIA))
+    }
+
+    @Test
+    fun `a text file can be shown in another alphabet`() {
+        val book = BookFile.Text(PREVIEW_BOOK.publication, isPlainText = true)
+        showWithBars(ReaderUiState(book, place = PLACE, alphabet = TextAlphabet.TURKISH))
+        compose.onNodeWithContentDescription("How the text looks").performClick()
+        compose.onNodeWithText("Turkish, Western").performScrollTo().assertIsSelected()
+
+        compose.onNodeWithText("Cyrillic (Windows)").performScrollTo().performClick()
+        compose.onNodeWithText("Automatic").performScrollTo().performClick()
+
+        assertThat(alphabets).containsExactly(TextAlphabet.CYRILLIC_WINDOWS, null).inOrder()
+    }
+
+    @Test
+    fun `other books have no choice of alphabet`() {
+        showWithBars(ReaderUiState(PREVIEW_BOOK, place = PLACE))
+        compose.onNodeWithContentDescription("How the text looks").performClick()
+
+        compose.onNodeWithText("Wide").assertExists()
+        compose.onNodeWithText("Automatic").assertDoesNotExist()
     }
 
     @Test
@@ -210,6 +236,7 @@ class ReaderContentTest {
                 onChapterClick = { openedChapter = it },
                 onLookChange = { newLook = it },
                 onPageShown = {},
+                onAlphabetChange = { alphabets += it },
             ) { _, onTap, onLinkClick ->
                 Column(modifier = Modifier.padding(top = 100.dp)) {
                     Text("page", modifier = Modifier.clickable(onClick = onTap))

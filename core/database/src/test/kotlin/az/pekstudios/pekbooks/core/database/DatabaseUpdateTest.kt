@@ -54,6 +54,19 @@ class DatabaseUpdateTest {
         database.close()
     }
 
+    @Test
+    fun `version 4 keeps its bookmarks`() = runTest {
+        createVersion4()
+
+        val database = DatabaseModule.provideDatabase(context)
+
+        assertThat(database.bookDao().all().first()).containsExactly(BookRow("first", "Duck", "Ann", 0.2))
+        assertThat(database.bookmarkDao().all("first").first())
+            .containsExactly(BookmarkEntity("first", position = "{1}", title = "Egg", progress = 0.1))
+        assertThat(database.textAlphabetDao().find("first")).isNull()
+        database.close()
+    }
+
     /** As it is written in schemas/1.json. */
     private fun createVersion1() = create(version = 1, hash = "a4ad1de080ad9ee64e6d42094dc03ca5")
 
@@ -62,6 +75,20 @@ class DatabaseUpdateTest {
 
     /** As it is written in schemas/3.json. */
     private fun createVersion3() = create(version = 3, hash = "4b61aa05441a9df2b8aa823c26e1cf71") {
+        addBookWithSource()
+    }
+
+    /** As it is written in schemas/4.json. */
+    private fun createVersion4() = create(version = 4, hash = "2e1b6d9f0ac5ddaf0b1fe414df9dce03") {
+        addBookWithSource()
+        execSQL(
+            "CREATE TABLE bookmark (bookId TEXT NOT NULL, position TEXT NOT NULL, title TEXT, " +
+                "progress REAL NOT NULL, PRIMARY KEY(bookId, position))",
+        )
+        execSQL("INSERT INTO bookmark VALUES ('first', '{1}', 'Egg', 0.1)")
+    }
+
+    private fun SQLiteDatabase.addBookWithSource() {
         addBook()
         execSQL("CREATE TABLE book_source (address TEXT NOT NULL, bookId TEXT NOT NULL, PRIMARY KEY(address))")
         execSQL("CREATE INDEX index_book_source_bookId ON book_source (bookId)")

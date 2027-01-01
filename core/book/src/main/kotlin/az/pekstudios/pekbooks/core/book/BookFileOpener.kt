@@ -3,6 +3,7 @@
 package az.pekstudios.pekbooks.core.book
 
 import android.os.ParcelFileDescriptor
+import az.pekstudios.pekbooks.core.model.TextAlphabet
 import az.pekstudios.platform.common.DataError
 import az.pekstudios.platform.common.PekResult
 import az.pekstudios.platform.files.FileProblem
@@ -14,7 +15,6 @@ import kotlinx.coroutines.withContext
 import org.jsoup.Jsoup
 import org.jsoup.parser.Parser
 import org.readium.r2.shared.InternalReadiumApi
-import org.readium.r2.shared.publication.Publication
 import org.readium.r2.shared.util.Error
 import org.readium.r2.shared.util.FileExtension
 import org.readium.r2.shared.util.ThrowableError
@@ -40,8 +40,11 @@ class BookFileOpener internal constructor(private val limits: BookLimits) {
     constructor() : this(BookLimits())
 
     /** [file] belongs to the app. Close the book when nobody reads it any more. */
-    suspend fun open(file: File): PekResult<Publication> = try {
-        open(withContext(Dispatchers.IO) { ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY) })
+    suspend fun open(file: File, alphabet: TextAlphabet? = null): PekResult<BookFile.Text> = try {
+        val opened = withContext(Dispatchers.IO) {
+            ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+        }
+        open(opened, alphabet)
     } catch (_: FileNotFoundException) {
         PekResult.Failure(DataError.File.Unavailable)
     }
@@ -50,23 +53,26 @@ class BookFileOpener internal constructor(private val limits: BookLimits) {
      * Takes over [file]: it is closed together with the book, or right away when opening fails.
      * Close the book when nobody reads it any more.
      */
-    suspend fun open(file: ParcelFileDescriptor): PekResult<Publication> = withContext(Dispatchers.IO) {
-        val channel = ParcelFileDescriptor.AutoCloseInputStream(file).channel
-        var isOpen = false
-        try {
-            readingFile { openBook(channel) }.also { isOpen = it is PekResult.Success }
-        } catch (_: StackOverflowError) {
-            // Thousands of parts inside each other. No real book has that, but it would crash the app.
-            PekResult.Failure(DataError.File.Damaged)
-        } finally {
-            // Also when the reader is left while the book still opens.
-            if (!isOpen) channel.close()
+    suspend fun open(file: ParcelFileDescriptor, alphabet: TextAlphabet? = null): PekResult<BookFile.Text> =
+        withContext(Dispatchers.IO) {
+            val channel = ParcelFileDescriptor.AutoCloseInputStream(file).channel
+            var isOpen = false
+            try {
+                readingFile { openBook(channel, alphabet) }.also { isOpen = it is PekResult.Success }
+            } catch (_: StackOverflowError) {
+                // Thousands of parts inside each other. No real book has that, but it would crash the app.
+                PekResult.Failure(DataError.File.Damaged)
+            } finally {
+                // Also when the reader is left while the book still opens.
+                if (!isOpen) channel.close()
+            }
         }
-    }
 
-    private suspend fun openBook(channel: FileChannel): Publication {
+    private suspend fun openBook(channel: FileChannel, alphabet: TextAlphabet?): BookFile.Text {
         val zip = if (channel.startsWith(START_OF_ZIP)) SafeZip.open(channel) else null
-        val text = channel.readFb2(zip)?.let { readFb2(it) } ?: if (zip == null) channel.readText() else null
+        val fb2 = channel.readFb2(zip)?.let { readFb2(it) }
+        val plainText = if (fb2 == null && zip == null) channel.readText(alphabet) else null
+        val text = fb2 ?: plainText
         val files = if (text != null) {
             // The whole book is in memory now.
             channel.close()
@@ -75,12 +81,13 @@ class BookFileOpener internal constructor(private val limits: BookLimits) {
             BookFiles(checkNotNull(zip), limits).also { it.checkEpub() }
         }
 
-        return PublicationOpener(EpubParser(NoInternet)).open(
+        val book = PublicationOpener(EpubParser(NoInternet)).open(
             asset = ContainerAsset(EPUB, files),
             allowUserInteraction = false,
             // Has to be given here. PublicationOpener takes one too, and forgets it when it opens a book.
             onCreatePublication = { container = container.cleaned(manifest, limits) },
         ).getOrElse { throw FileProblem(it.toFileError()) }
+        return BookFile.Text(book, isPlainText = plainText != null)
     }
 
     /** Null when it is no FB2. Many of them come alone in a zip. */
@@ -97,10 +104,10 @@ class BookFileOpener internal constructor(private val limits: BookLimits) {
         return if (isFb2) readFully(0, size().toInt()).array() else null
     }
 
-    private fun FileChannel.readText(): BookText {
+    private fun FileChannel.readText(alphabet: TextAlphabet?): BookText {
         if (!isText(start())) throw FileProblem(DataError.File.Unsupported)
         if (size() > limits.textBytes) throw FileProblem(DataError.File.TooLarge)
-        return readText(readFully(0, size().toInt()).array())
+        return readText(readFully(0, size().toInt()).array(), alphabet)
     }
 
     private fun FileChannel.start(): ByteArray = readFully(0, minOf(size(), START_BYTES).toInt()).array()

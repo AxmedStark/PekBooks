@@ -95,7 +95,7 @@ class BookSearchTest {
             <description><title-info><book-title>Kitab</book-title></title-info></description>
             <body>${text.replace("<i>", "<emphasis>").replace("</i>", "</emphasis>")}</body></FictionBook>"""
         val file = folder.newFile().apply { writeText(fb2) }
-        val book = (BookFileOpener().open(file) as PekResult.Success).data
+        val book = (BookFileOpener().open(file) as PekResult.Success).data.publication
         try {
             use(book)
         } finally {
