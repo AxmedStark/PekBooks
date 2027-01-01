@@ -1,10 +1,17 @@
 package az.pekstudios.pekbooks.feature.library
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTopPositionInRootIsEqualTo
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import az.pekstudios.pekbooks.core.model.Book
 import az.pekstudios.pekbooks.core.model.BookId
 import az.pekstudios.pekbooks.core.model.FolderBook
@@ -50,6 +57,30 @@ class HomeContentTest {
         show(HomeUiState(books = emptyList(), folder = FolderUiState(isLoading = true)))
 
         compose.onNodeWithText("Open a book").assertDoesNotExist()
+    }
+
+    /** A list with keys stays at the book that was first, and hides a new one above it. */
+    @Test
+    fun `a new book is on the screen at once`() {
+        var books by mutableStateOf(MANY)
+        compose.setContent { PekTheme { HomeContent(HomeUiState(books), HomeActions()) } }
+        val top = compose.onNodeWithText("Book 1").getUnclippedBoundsInRoot().top
+
+        books = listOf(DUCK) + MANY
+
+        compose.onNodeWithText("Duck").assertTopPositionInRootIsEqualTo(top)
+    }
+
+    @Test
+    fun `a new book does not move a list that the user has scrolled`() {
+        var books by mutableStateOf(MANY)
+        compose.setContent { PekTheme { HomeContent(HomeUiState(books), HomeActions()) } }
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(20)
+
+        books = listOf(DUCK) + MANY
+
+        compose.onNodeWithText("Book 21").assertIsDisplayed()
+        compose.onNodeWithText("Duck").assertDoesNotExist()
     }
 
     @Test
@@ -137,5 +168,6 @@ class HomeContentTest {
         val DUCK = Book(BookId("duck"), "Duck", "Ann", progress = 0.379)
         val FROG = Book(BookId("frog"), "Frog")
         val TOAD = FolderBook("toad", "Toad")
+        val MANY = List(30) { Book(BookId("$it"), "Book ${it + 1}") }
     }
 }

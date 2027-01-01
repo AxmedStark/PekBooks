@@ -1,11 +1,14 @@
 package az.pekstudios.pekbooks.feature.reader
 
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.readium.r2.navigator.Navigator
@@ -20,6 +23,9 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class BookPagesStateTest {
+
+    @get:Rule
+    val compose = createComposeRule()
 
     private val navigator = FakeNavigator()
     private val places = PlacesBeforeLinks()
@@ -134,6 +140,26 @@ class BookPagesStateTest {
         pages.openFound(FOUND)
         pages.openBookmark(TEXT)
         assertThat(pages.marked).isNull()
+    }
+
+    /** For example when the user turns the phone. */
+    @Test
+    fun `the mark is still there when Android makes the screen again`() {
+        lateinit var pages: BookPagesState
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent { pages = rememberBookPagesState() }
+        compose.runOnIdle {
+            pages.navigator = navigator
+            pages.openFound(FOUND)
+        }
+        val before = pages
+
+        restoration.emulateSavedInstanceStateRestore()
+
+        compose.runOnIdle {
+            assertThat(pages).isNotSameInstanceAs(before)
+            assertThat(pages.marked).isEqualTo(FOUND)
+        }
     }
 
     private class FakeNavigator : Navigator {

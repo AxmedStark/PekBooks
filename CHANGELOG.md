@@ -5,6 +5,11 @@ All notable changes to PekBooks will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.17] - 2027-01-02
+### Fixed
+- **New Book on Top:** A book that you open from another app while you read something else is now at the top of "My books" when you go back. Before, it was hidden above the first book until you pulled the list down.
+- **Marked Words:** The words you searched for stay marked when you turn the phone.
+
 ## [0.1.16] - 2027-01-02
 ### Added
 - **Search in a Book:** Tap the magnifying glass at the top of a book and type some words. The list shows every place that has them, with the text around it. A tap opens the page with the words marked, and Back returns to where you were reading. PDF books can't be searched yet.
