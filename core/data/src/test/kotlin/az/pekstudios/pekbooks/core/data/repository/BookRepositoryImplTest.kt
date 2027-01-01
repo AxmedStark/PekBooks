@@ -4,6 +4,7 @@ import android.app.Application
 import android.database.SQLException
 import androidx.test.core.app.ApplicationProvider
 import az.pekstudios.pekbooks.core.book.BookFileOpener
+import az.pekstudios.pekbooks.core.book.BookOpener
 import az.pekstudios.pekbooks.core.data.book.BookCopies
 import az.pekstudios.pekbooks.core.data.book.BookCovers
 import az.pekstudios.pekbooks.core.data.book.CopyLimits
@@ -168,7 +169,7 @@ class BookRepositoryImplTest {
     }
 
     private fun repository(limits: CopyLimits = CopyLimits()) =
-        BookRepositoryImpl(BookCopies(context, BookFileOpener(), BookCovers(context), limits), dao)
+        BookRepositoryImpl(BookCopies(context, BookOpener(context, BookFileOpener()), BookCovers(context), limits), dao)
 
     private fun filesOfTheApp() = File(context.filesDir, "books").walk().filter { it.isFile }.toList()
 

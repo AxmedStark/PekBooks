@@ -4,6 +4,7 @@ import android.app.Application
 import android.database.SQLException
 import androidx.test.core.app.ApplicationProvider
 import az.pekstudios.pekbooks.core.book.BookFileOpener
+import az.pekstudios.pekbooks.core.book.BookOpener
 import az.pekstudios.pekbooks.core.data.book.BookCopies
 import az.pekstudios.pekbooks.core.data.book.BookCovers
 import az.pekstudios.pekbooks.core.data.book.TestFolderApp
@@ -27,7 +28,8 @@ class BookFolderRepositoryImplTest {
     private val fileApp = TestFolderApp.start()
     private val dao = FakeBookDao()
     private val folder = BookFolderRepositoryImpl(context, dao)
-    private val books = BookRepositoryImpl(BookCopies(context, BookFileOpener(), BookCovers(context)), dao)
+    private val books =
+        BookRepositoryImpl(BookCopies(context, BookOpener(context, BookFileOpener()), BookCovers(context)), dao)
 
     @Test
     fun `at first no folder is chosen, and it can be removed again`() = runTest {
@@ -47,6 +49,7 @@ class BookFolderRepositoryImplTest {
             "Duck 9.EPUB",
             "Duck 11.fb2",
             "Duck 12.TXT",
+            "Duck 13.pdf",
             "Утка.FB2.zip",
             "photos.zip",
             "a.jpg",
@@ -56,7 +59,7 @@ class BookFolderRepositoryImplTest {
 
         folder.choose(TestFolderApp.address)
 
-        assertThat(titles()).containsExactly("Duck 9", "Duck 10", "Duck 11", "Duck 12", "Утка").inOrder()
+        assertThat(titles()).containsExactly("Duck 9", "Duck 10", "Duck 11", "Duck 12", "Duck 13", "Утка").inOrder()
     }
 
     @Test

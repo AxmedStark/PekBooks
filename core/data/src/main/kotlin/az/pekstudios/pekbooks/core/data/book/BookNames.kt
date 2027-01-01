@@ -3,9 +3,9 @@ package az.pekstudios.pekbooks.core.data.book
 import android.net.Uri
 import android.provider.DocumentsContract
 
-private val ENDING = Regex("(?<=.)(\\.fb2)?\\.(epub|fb2|txt|zip)$", RegexOption.IGNORE_CASE)
+private val ENDING = Regex("(?<=.)(\\.fb2)?\\.(epub|fb2|txt|pdf|zip)$", RegexOption.IGNORE_CASE)
 
-private val BOOK_ENDINGS = listOf(".epub", ".fb2", ".fb2.zip", ".txt")
+private val BOOK_ENDINGS = listOf(".epub", ".fb2", ".fb2.zip", ".txt", ".pdf")
 
 internal fun titleOf(fileName: String): String = fileName.replace(ENDING, "")
 

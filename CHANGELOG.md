@@ -5,6 +5,10 @@ All notable changes to PekBooks will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.12] - 2027-01-01
+### Added
+- **PDF Books:** PekBooks opens PDF files. Swipe to turn a page, use two fingers or a double tap to zoom in. It opens again at the page where you stopped, and the first page is its cover in "My books". PDF files are drawn in a process without any rights, so a harmful one can't reach your books.
+
 ## [0.1.11] - 2027-01-01
 ### Fixed
 - **Faster Opening:** Long books open faster, and the app no longer stands still for some seconds while it counts their pages.
