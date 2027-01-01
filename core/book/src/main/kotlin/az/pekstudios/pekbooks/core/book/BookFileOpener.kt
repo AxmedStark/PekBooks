@@ -53,7 +53,7 @@ class BookFileOpener internal constructor(private val limits: BookLimits) {
         val channel = ParcelFileDescriptor.AutoCloseInputStream(file).channel
         var isOpen = false
         try {
-            readingFile { openEpub(channel) }.also { isOpen = it is PekResult.Success }
+            readingFile { openBook(channel) }.also { isOpen = it is PekResult.Success }
         } catch (_: StackOverflowError) {
             // Thousands of parts inside each other. No real book has that, but it would crash the app.
             PekResult.Failure(DataError.File.Damaged)
@@ -63,15 +63,15 @@ class BookFileOpener internal constructor(private val limits: BookLimits) {
         }
     }
 
-    private suspend fun openEpub(channel: FileChannel): Publication {
+    private suspend fun openBook(channel: FileChannel): Publication {
         val zip = if (channel.startsWith(START_OF_ZIP)) SafeZip.open(channel) else null
-        val fb2 = channel.readFb2(zip)
-        val files = if (fb2 != null) {
+        val text = channel.readFb2(zip)?.let { readFb2(it) } ?: if (zip == null) channel.readText() else null
+        val files = if (text != null) {
             // The whole book is in memory now.
             channel.close()
-            readFb2(fb2).toFiles()
+            text.toFiles()
         } else {
-            BookFiles(zip ?: throw FileProblem(DataError.File.Unsupported), limits).also { it.checkEpub() }
+            BookFiles(checkNotNull(zip), limits).also { it.checkEpub() }
         }
 
         return PublicationOpener(EpubParser(NoInternet)).open(
@@ -89,12 +89,20 @@ class BookFileOpener internal constructor(private val limits: BookLimits) {
                 .takeIf { zip.items.none { it.name == CONTAINER } }
             return book?.let { zip.read(it, limits.fileBytes) }
         }
-        val start = readFully(0, minOf(size(), START_BYTES).toInt()).array()
+        val start = start()
         // In UTF-16 every second byte is a zero.
         val isFb2 = "FictionBook" in String(start, Charsets.ISO_8859_1).replace("\u0000", "")
         if (isFb2 && size() > limits.fileBytes) throw FileProblem(DataError.File.TooLarge)
         return if (isFb2) readFully(0, size().toInt()).array() else null
     }
+
+    private fun FileChannel.readText(): BookText {
+        if (!isText(start())) throw FileProblem(DataError.File.Unsupported)
+        if (size() > limits.textBytes) throw FileProblem(DataError.File.TooLarge)
+        return readText(readFully(0, size().toInt()).array())
+    }
+
+    private fun FileChannel.start(): ByteArray = readFully(0, minOf(size(), START_BYTES).toInt()).array()
 
     private suspend fun BookFiles.checkEpub() {
         val problem = when {
