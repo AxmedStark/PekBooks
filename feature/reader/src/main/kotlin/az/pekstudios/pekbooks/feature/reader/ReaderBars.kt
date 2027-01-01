@@ -58,9 +58,17 @@ internal fun ContentsButton(onClick: () -> Unit) {
 
 /** [progress] goes from 0 to 1. */
 @Composable
-internal fun ProgressBar(progress: Double, modifier: Modifier = Modifier) {
+internal fun ProgressBar(progress: Double, modifier: Modifier = Modifier) =
+    BottomBar(stringResource(R.string.percent, (progress * PERCENT).toInt()), modifier)
+
+@Composable
+internal fun PageNumber(number: Int, pageCount: Int, modifier: Modifier = Modifier) =
+    BottomBar(stringResource(R.string.page_of, number, pageCount), modifier)
+
+@Composable
+private fun BottomBar(text: String, modifier: Modifier) {
     Text(
-        text = stringResource(R.string.percent, (progress * PERCENT).toInt()),
+        text = text,
         modifier = modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.background)

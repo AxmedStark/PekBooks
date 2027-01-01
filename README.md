@@ -2,8 +2,8 @@
 
 Android app for finding and reading books.
 
-It is at its very start: the app opens and shows its name. The build, the design
-and the checks are ready, the first real screen comes next.
+It opens EPUB, FB2, TXT and PDF books from the phone, one by one or from a folder,
+and remembers where you stopped. Finding new books comes later.
 
 | | |
 |---|---|
@@ -36,7 +36,7 @@ No keys and no Firebase config are needed so far.
 ./gradlew test                      # all unit tests
 ./gradlew lintDevDebug              # lint
 ./gradlew detekt                    # Kotlin code checks, rules in pek-platform/config/detekt.yml
-./gradlew :app:recordRoborazziDevDebug  # save new pictures of the screens
+./gradlew recordRoborazziDebug      # save new pictures of the screens
 ./gradlew spotlessApply             # format the code, rules in .editorconfig
 ./gradlew :koverHtmlReportCoverage  # test coverage, opens from build/reports/kover/htmlCoverage
 ./gradlew assembleProdRelease       # minified release build

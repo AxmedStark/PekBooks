@@ -21,11 +21,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import az.pekstudios.pekbooks.core.book.BookFile
 import az.pekstudios.pekbooks.core.model.BookId
 import az.pekstudios.pekbooks.core.model.ReadingLook
 import az.pekstudios.platform.common.DataError
 import az.pekstudios.platform.ui.component.PekErrorView
 import az.pekstudios.platform.ui.component.PekLoadingView
+import az.pekstudios.platform.ui.theme.HideSystemBars
 import az.pekstudios.platform.ui.theme.PekTheme
 import org.readium.r2.shared.publication.Link
 import org.readium.r2.shared.publication.LocalizedString
@@ -52,13 +54,14 @@ fun ReaderScreen(bookId: BookId, onBackClick: () -> Unit, viewModel: ReaderViewM
         onRetry = viewModel::retry,
         onChapterClick = pages::open,
         onLookChange = viewModel::onLookChange,
+        onPageShown = viewModel::onPageShown,
     ) { book, onTap, onLinkClick ->
         val preferences = uiState.look.toPreferences(isSystemInDarkTheme())
         BookPages(book, uiState.place, preferences, pages, viewModel::onPlaceChange, onTap, onLinkClick)
     }
 }
 
-/** [pages] shows the text of the book. */
+/** [pages] shows the text of a book that has no fixed pages. */
 @Composable
 internal fun ReaderContent(
     uiState: ReaderUiState,
@@ -66,15 +69,22 @@ internal fun ReaderContent(
     onRetry: () -> Unit,
     onChapterClick: (Link) -> Unit,
     onLookChange: (ReadingLook) -> Unit,
+    onPageShown: (Int) -> Unit,
     pages: @Composable (book: Publication, onTap: () -> Unit, onLinkClick: (AbsoluteUrl) -> Unit) -> Unit,
 ) {
     val book = uiState.book
-    // The space around the pages has their color, or the edges would stand out.
+    // The space around the text has its color, or the edges would stand out.
     val pageBackground = uiState.look.colorsOn(isSystemInDarkTheme()).background
-    val background = if (book != null) pageBackground else MaterialTheme.colorScheme.background
+    val background = if (book is BookFile.Text) pageBackground else MaterialTheme.colorScheme.background
     Box(modifier = Modifier.fillMaxSize().background(background)) {
         when {
-            book != null -> OpenBook(book, uiState, onBackClick, onChapterClick, onLookChange, pages)
+            book is BookFile.Text ->
+                OpenText(book.publication, uiState, onBackClick, onChapterClick, onLookChange, pages)
+
+            book is BookFile.Pdf -> {
+                val drawer = remember(book) { PdfDrawer(book.pages) }
+                OpenPdf(uiState.title, book.pages.pageCount, uiState.page, drawer::draw, onBackClick, onPageShown)
+            }
 
             uiState.error != null -> {
                 PekErrorView(uiState.error, modifier = Modifier.align(Alignment.Center), onRetry = onRetry)
@@ -93,7 +103,7 @@ internal fun ReaderContent(
 private const val LARGEST_PANEL = 0.6f
 
 @Composable
-private fun BoxScope.OpenBook(
+private fun BoxScope.OpenText(
     book: Publication,
     uiState: ReaderUiState,
     onBackClick: () -> Unit,
@@ -113,7 +123,7 @@ private fun BoxScope.OpenBook(
     pages(book, onTap, { link = it.toString() })
 
     if (areBarsShown) {
-        TitleBar(book.metadata.title.orEmpty(), onBackClick) {
+        TitleBar(book.metadata.title ?: uiState.title, onBackClick) {
             LookButton(onClick = { isLookShown = !isLookShown })
             if (chapters.isNotEmpty()) ContentsButton(onClick = { areContentsShown = true })
         }
@@ -146,12 +156,14 @@ private fun BoxScope.OpenBook(
     link?.let { LinkQuestion(address = it, onDismiss = { link = null }) }
 }
 
-internal val PREVIEW_BOOK = Publication(
-    Manifest(
-        metadata = Metadata(localizedTitle = LocalizedString("The Space Duck")),
-        tableOfContents = listOf(
-            previewLink("Part one", previewLink("The egg"), previewLink("The first flight")),
-            previewLink("Part two", previewLink("Home")),
+internal val PREVIEW_BOOK = BookFile.Text(
+    Publication(
+        Manifest(
+            metadata = Metadata(localizedTitle = LocalizedString("The Space Duck")),
+            tableOfContents = listOf(
+                previewLink("Part one", previewLink("The egg"), previewLink("The first flight")),
+                previewLink("Part two", previewLink("Home")),
+            ),
         ),
     ),
 )
@@ -167,7 +179,7 @@ internal fun ReaderPreview() = PekTheme {
         MediaType.XHTML,
         locations = Locator.Locations(totalProgression = 0.374),
     )
-    ReaderContent(ReaderUiState(PREVIEW_BOOK, place), {}, {}, {}, {}) { _, onTap, _ ->
+    ReaderContent(ReaderUiState(PREVIEW_BOOK, place = place), {}, {}, {}, {}, {}) { _, onTap, _ ->
         // Shows the bars.
         LaunchedEffect(Unit) { onTap() }
     }
@@ -176,5 +188,5 @@ internal fun ReaderPreview() = PekTheme {
 @Preview
 @Composable
 internal fun ReaderErrorPreview() = PekTheme {
-    ReaderContent(ReaderUiState(error = DataError.File.Damaged), {}, {}, {}, {}) { _, _, _ -> }
+    ReaderContent(ReaderUiState(error = DataError.File.Damaged), {}, {}, {}, {}, {}) { _, _, _ -> }
 }

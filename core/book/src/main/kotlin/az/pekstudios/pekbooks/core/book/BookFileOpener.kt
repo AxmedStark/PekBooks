@@ -33,6 +33,7 @@ import java.io.FileNotFoundException
 import java.nio.channels.FileChannel
 import javax.inject.Inject
 
+/** Opens books that are made of text: EPUB, FB2 and TXT. */
 class BookFileOpener internal constructor(private val limits: BookLimits) {
 
     @Inject

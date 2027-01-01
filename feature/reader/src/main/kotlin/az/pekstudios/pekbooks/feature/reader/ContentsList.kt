@@ -47,4 +47,4 @@ internal fun ContentsList(chapters: List<Chapter>, onCloseClick: () -> Unit, onC
 
 @Preview
 @Composable
-internal fun ContentsListPreview() = PekTheme { ContentsList(PREVIEW_BOOK.chapters(), {}, {}) }
+internal fun ContentsListPreview() = PekTheme { ContentsList(PREVIEW_BOOK.publication.chapters(), {}, {}) }

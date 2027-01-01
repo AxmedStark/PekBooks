@@ -3,12 +3,17 @@ package az.pekstudios.pekbooks.core.data.repository
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Color
 import androidx.test.core.app.ApplicationProvider
 import az.pekstudios.pekbooks.core.book.BookFileOpener
+import az.pekstudios.pekbooks.core.book.BookOpener
 import az.pekstudios.pekbooks.core.data.book.BookCopies
 import az.pekstudios.pekbooks.core.data.book.BookCovers
 import az.pekstudios.pekbooks.core.data.book.TestFileApp
+import az.pekstudios.pekbooks.core.testing.TEST_PDF
+import az.pekstudios.pekbooks.core.testing.drawPdfs
 import az.pekstudios.pekbooks.core.testing.epubWith
+import az.pekstudios.pekbooks.core.testing.openPdfs
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -31,7 +36,11 @@ class BookCoverTest {
 
     private val context = ApplicationProvider.getApplicationContext<Application>()
     private val fileApp = TestFileApp.start()
-    private val books = BookRepositoryImpl(BookCopies(context, BookFileOpener(), BookCovers(context)), FakeBookDao())
+    private val books =
+        BookRepositoryImpl(
+            BookCopies(context, BookOpener(context, BookFileOpener()), BookCovers(context)),
+            FakeBookDao(),
+        )
 
     @Test
     fun `the cover of a book is kept small`() = runTest {
@@ -51,6 +60,19 @@ class BookCoverTest {
         """.trimIndent()
 
         assertThat(BitmapFactory.decodeFile(coverOf(book.toByteArray())!!.path).width).isEqualTo(200)
+    }
+
+    @Test
+    fun `the first page of a PDF is its cover`() = runTest {
+        drawPdfs(Color.RED, Color.GREEN)
+
+        val picture = BitmapFactory.decodeFile(coverOf(TEST_PDF)!!.path)
+
+        assertThat(picture.width).isEqualTo(320)
+        // A JPEG is never exact.
+        assertThat(Color.red(picture.getPixel(5, 5))).isGreaterThan(240)
+        assertThat(Color.green(picture.getPixel(5, 5))).isLessThan(15)
+        assertThat(openPdfs()).isEqualTo(0)
     }
 
     @Test

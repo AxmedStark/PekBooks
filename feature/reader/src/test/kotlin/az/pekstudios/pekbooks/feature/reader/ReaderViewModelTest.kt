@@ -1,11 +1,20 @@
 package az.pekstudios.pekbooks.feature.reader
 
+import android.app.Application
+import android.graphics.Color
 import androidx.lifecycle.ViewModelStore
+import androidx.test.core.app.ApplicationProvider
+import az.pekstudios.pekbooks.core.book.BookFile
 import az.pekstudios.pekbooks.core.book.BookFileOpener
+import az.pekstudios.pekbooks.core.book.BookOpener
+import az.pekstudios.pekbooks.core.model.Book
 import az.pekstudios.pekbooks.core.model.BookId
 import az.pekstudios.pekbooks.core.model.ReadingLook
 import az.pekstudios.pekbooks.core.model.ReadingPlace
+import az.pekstudios.pekbooks.core.testing.TEST_PDF
+import az.pekstudios.pekbooks.core.testing.drawPdfs
 import az.pekstudios.pekbooks.core.testing.epubWith
+import az.pekstudios.pekbooks.core.testing.openPdfs
 import az.pekstudios.pekbooks.core.testing.repository.FakeBookRepository
 import az.pekstudios.pekbooks.core.testing.repository.FakeReadingLookRepository
 import az.pekstudios.pekbooks.core.testing.repository.FakeReadingPlaceRepository
@@ -40,8 +49,9 @@ class ReaderViewModelTest {
     private val books = FakeBookRepository()
     private val places = FakeReadingPlaceRepository()
     private val looks = FakeReadingLookRepository()
+    private val opener = BookOpener(ApplicationProvider.getApplicationContext<Application>(), BookFileOpener())
     private val viewModel by lazy {
-        ReaderViewModel(books, places, looks, BookFileOpener(), CoroutineScope(mainDispatcherRule.dispatcher))
+        ReaderViewModel(books, places, looks, opener, CoroutineScope(mainDispatcherRule.dispatcher))
     }
 
     @Test
@@ -51,7 +61,7 @@ class ReaderViewModelTest {
         viewModel.open(BOOK)
 
         val state = loaded()
-        assertThat(state.book?.metadata?.title).isEqualTo("Duck")
+        assertThat(state.textTitle).isEqualTo("Duck")
         assertThat(state.place).isNull()
     }
 
@@ -122,7 +132,7 @@ class ReaderViewModelTest {
         addBook()
         viewModel.retry()
 
-        assertThat(loaded().book?.metadata?.title).isEqualTo("Duck")
+        assertThat(loaded().textTitle).isEqualTo("Duck")
     }
 
     /** The screen asks again after the phone is turned. */
@@ -142,13 +152,76 @@ class ReaderViewModelTest {
         addBook()
         val store = ViewModelStore().apply { put("reader", viewModel) }
         viewModel.open(BOOK)
-        val book = checkNotNull(loaded().book)
+        val book = (loaded().book as BookFile.Text).publication
         val page = checkNotNull(Url("2.xhtml"))
         assertThat(runBlocking { book.get(page)?.read()?.isSuccess }).isTrue()
 
         store.clear()
 
         assertThat(runBlocking { book.get(page)?.read()?.isSuccess }).isNotEqualTo(true)
+    }
+
+    @Test
+    fun `a new PDF opens at its first page, with the title of the list`() {
+        addPdf()
+
+        viewModel.open(BOOK)
+
+        assertThat((loaded().book as BookFile.Pdf).pages.pageCount).isEqualTo(4)
+        assertThat(loaded().page).isEqualTo(0)
+        assertThat(loaded().title).isEqualTo("Duck")
+    }
+
+    @Test
+    fun `every page of a PDF is remembered, and it opens there again`() {
+        addPdf()
+        viewModel.open(BOOK)
+        loaded()
+
+        viewModel.onPageShown(0)
+        assertThat(places.places).isEmpty()
+
+        viewModel.onPageShown(2)
+        assertThat(viewModel.uiState.value.page).isEqualTo(2)
+        assertThat(places.places[BOOK]?.progress).isEqualTo(0.75)
+
+        viewModel.retry()
+        assertThat(loaded().page).isEqualTo(2)
+    }
+
+    /** The place could come from another version of the app. */
+    @Test
+    fun `a page that the PDF does not have opens the nearest one`() {
+        addPdf()
+        viewModel.open(BOOK)
+        loaded()
+
+        mapOf("99" to 3, "-1" to 0, "no page" to 0).forEach { (position, page) ->
+            places.places[BOOK] = ReadingPlace(position, progress = null)
+            viewModel.retry()
+            assertThat(loaded().page).isEqualTo(page)
+        }
+    }
+
+    @Test
+    fun `leaving closes a PDF`() {
+        addPdf()
+        val store = ViewModelStore().apply { put("reader", viewModel) }
+        viewModel.open(BOOK)
+        loaded()
+        assertThat(openPdfs()).isEqualTo(1)
+
+        store.clear()
+
+        assertThat(openPdfs()).isEqualTo(0)
+    }
+
+    private val ReaderUiState.textTitle: String? get() = (book as? BookFile.Text)?.publication?.metadata?.title
+
+    private fun addPdf() {
+        drawPdfs(Color.RED, Color.GREEN, Color.BLUE, Color.WHITE)
+        books.all.value = listOf(Book(BOOK, title = "Duck"))
+        books.files[BOOK] = folder.newFile().apply { writeBytes(TEST_PDF) }
     }
 
     private fun addBook() {

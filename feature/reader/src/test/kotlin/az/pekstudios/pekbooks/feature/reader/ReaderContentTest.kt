@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
+import az.pekstudios.pekbooks.core.book.BookFile
 import az.pekstudios.pekbooks.core.model.PageColors
 import az.pekstudios.pekbooks.core.model.ReadingLook
 import az.pekstudios.platform.common.DataError
@@ -50,7 +51,7 @@ class ReaderContentTest {
 
     @Test
     fun `an open book shows its title and how far it is read`() {
-        showWithBars(ReaderUiState(PREVIEW_BOOK, PLACE))
+        showWithBars(ReaderUiState(PREVIEW_BOOK, place = PLACE))
 
         compose.onNodeWithText("The Space Duck").assertIsDisplayed()
         compose.onNodeWithText("37 %").assertIsDisplayed()
@@ -59,7 +60,7 @@ class ReaderContentTest {
     /** They would cover the first lines. */
     @Test
     fun `a book opens without bars, a tap shows them and the next one hides them`() {
-        show(ReaderUiState(PREVIEW_BOOK, PLACE))
+        show(ReaderUiState(PREVIEW_BOOK, place = PLACE))
         compose.onNodeWithText("The Space Duck").assertDoesNotExist()
         compose.onNodeWithText("37 %").assertDoesNotExist()
 
@@ -71,8 +72,16 @@ class ReaderContentTest {
     }
 
     @Test
+    fun `a book that has no title inside shows the one of the list`() {
+        val book = BookFile.Text(Publication(Manifest(metadata = Metadata(localizedTitle = null))))
+        showWithBars(ReaderUiState(book, title = "notes"))
+
+        compose.onNodeWithText("notes").assertIsDisplayed()
+    }
+
+    @Test
     fun `a chapter of the contents list opens, without the list and the bars`() {
-        showWithBars(ReaderUiState(PREVIEW_BOOK, PLACE))
+        showWithBars(ReaderUiState(PREVIEW_BOOK, place = PLACE))
 
         compose.onNodeWithContentDescription("Contents").performClick()
         compose.onNodeWithText("The first flight").performClick()
@@ -84,7 +93,7 @@ class ReaderContentTest {
 
     @Test
     fun `back closes only the contents list`() {
-        showWithBars(ReaderUiState(PREVIEW_BOOK, PLACE))
+        showWithBars(ReaderUiState(PREVIEW_BOOK, place = PLACE))
         compose.onNodeWithContentDescription("Contents").performClick()
 
         compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
@@ -96,7 +105,7 @@ class ReaderContentTest {
 
     @Test
     fun `the look of the text can be changed`() {
-        showWithBars(ReaderUiState(PREVIEW_BOOK, PLACE))
+        showWithBars(ReaderUiState(PREVIEW_BOOK, place = PLACE))
         compose.onNodeWithContentDescription("How the text looks").performClick()
 
         compose.onNodeWithContentDescription("Larger text").performClick()
@@ -108,7 +117,9 @@ class ReaderContentTest {
 
     @Test
     fun `text at its limit cannot grow`() {
-        showWithBars(ReaderUiState(PREVIEW_BOOK, PLACE, ReadingLook(textSize = ReadingLook.LARGEST_TEXT)))
+        showWithBars(
+            ReaderUiState(PREVIEW_BOOK, place = PLACE, look = ReadingLook(textSize = ReadingLook.LARGEST_TEXT)),
+        )
         compose.onNodeWithContentDescription("How the text looks").performClick()
 
         compose.onNodeWithContentDescription("Larger text").assertIsNotEnabled()
@@ -117,7 +128,7 @@ class ReaderContentTest {
 
     @Test
     fun `a tap on the page closes only the panel`() {
-        showWithBars(ReaderUiState(PREVIEW_BOOK, PLACE))
+        showWithBars(ReaderUiState(PREVIEW_BOOK, place = PLACE))
         compose.onNodeWithContentDescription("How the text looks").performClick()
 
         compose.onNodeWithText("page").performClick()
@@ -129,7 +140,7 @@ class ReaderContentTest {
     @Test
     fun `a book without chapters has no contents button`() {
         val book = Publication(Manifest(metadata = Metadata(localizedTitle = LocalizedString("Short"))))
-        showWithBars(ReaderUiState(book))
+        showWithBars(ReaderUiState(BookFile.Text(book)))
 
         compose.onNodeWithText("Short").assertIsDisplayed()
         compose.onNodeWithContentDescription("Contents").assertDoesNotExist()
@@ -138,7 +149,7 @@ class ReaderContentTest {
     /** A book must not reach the internet without the user knowing. */
     @Test
     fun `a link shows its address and opens the browser only after a yes`() {
-        showWithBars(ReaderUiState(PREVIEW_BOOK, PLACE))
+        showWithBars(ReaderUiState(PREVIEW_BOOK, place = PLACE))
 
         compose.onNodeWithText("link").performClick()
         compose.onNodeWithText("https://duck.example/a").assertIsDisplayed()
@@ -154,7 +165,7 @@ class ReaderContentTest {
 
     @Test
     fun `no to a link opens nothing`() {
-        showWithBars(ReaderUiState(PREVIEW_BOOK, PLACE))
+        showWithBars(ReaderUiState(PREVIEW_BOOK, place = PLACE))
 
         compose.onNodeWithText("link").performClick()
         compose.onNodeWithText("Cancel").performClick()
@@ -166,7 +177,7 @@ class ReaderContentTest {
     /** It could start any app on the phone. */
     @Test
     fun `a link that is no web page opens nothing`() {
-        show(ReaderUiState(PREVIEW_BOOK, PLACE), link = "intent://scan/#Intent;scheme=zxing;end")
+        show(ReaderUiState(PREVIEW_BOOK, place = PLACE), link = "intent://scan/#Intent;scheme=zxing;end")
 
         compose.onNodeWithText("link").performClick()
         compose.onNodeWithText("Open").performClick()
@@ -198,6 +209,7 @@ class ReaderContentTest {
                 onRetry = { retries++ },
                 onChapterClick = { openedChapter = it },
                 onLookChange = { newLook = it },
+                onPageShown = {},
             ) { _, onTap, onLinkClick ->
                 Column(modifier = Modifier.padding(top = 100.dp)) {
                     Text("page", modifier = Modifier.clickable(onClick = onTap))

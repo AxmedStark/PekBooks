@@ -2,6 +2,7 @@ package az.pekstudios.pekbooks.core.book
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import az.pekstudios.platform.common.getOrNull
 import org.readium.r2.shared.publication.Publication
 import org.readium.r2.shared.util.getOrElse
 
@@ -15,7 +16,12 @@ private const val MOST_PIXELS = 100_000_000L
 private const val MOST_SMALL_PIXELS = 1_000_000L
 
 /** The cover, made small. Null when the book names none or it can't be shown: a book can be read without it. */
-suspend fun Publication.smallCover(): Bitmap? {
+suspend fun BookFile.smallCover(): Bitmap? = when (this) {
+    is BookFile.Text -> publication.smallCover()
+    is BookFile.Pdf -> pages.readPage(0, COVER_WIDTH).getOrNull()?.takeIf { it.width * it.height <= MOST_SMALL_PIXELS }
+}
+
+private suspend fun Publication.smallCover(): Bitmap? {
     val file = linkWithRel("cover")?.let { get(it) }
     return file?.read()?.getOrElse { null }?.toSmallPicture()
 }
