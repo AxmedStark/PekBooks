@@ -12,6 +12,7 @@ import androidx.navigation.compose.rememberNavController
 import az.pekstudios.pekbooks.core.model.BookId
 import az.pekstudios.platform.ui.theme.PekTheme
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -76,7 +77,7 @@ class MainActivityTest {
         compose.runOnUiThread {
             compose.activity.setContent {
                 navController = rememberNavController()
-                PekTheme { PekBooksApp(navController) }
+                PekTheme { PekBooksApp(MutableStateFlow(null), onFileHandled = {}, navController) }
             }
         }
         compose.waitForIdle()

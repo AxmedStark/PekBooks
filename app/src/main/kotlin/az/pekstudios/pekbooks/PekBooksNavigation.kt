@@ -1,7 +1,10 @@
 package az.pekstudios.pekbooks
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
@@ -27,7 +30,9 @@ internal fun NavGraphBuilder.pekBooksScreens(navController: NavController) {
         HomeScreen(onBookClick = navController::openReader, onFileChosen = navController::openFile)
     }
 
-    composable<OpenFileRoute> { backStackEntry ->
+    // Without an animation. Else an open book would still be fading out while the next one is already there,
+    // and it shows the phone's bars when it is gone.
+    composable<OpenFileRoute>(enterTransition = { EnterTransition.None }) { backStackEntry ->
         OpenFileScreen(
             address = backStackEntry.toRoute<OpenFileRoute>().address,
             onOpened = navController::openReader,
@@ -35,7 +40,9 @@ internal fun NavGraphBuilder.pekBooksScreens(navController: NavController) {
         )
     }
 
-    composable<ReaderRoute> { backStackEntry ->
+    composable<ReaderRoute>(
+        exitTransition = { if (targetState.destination.hasRoute<OpenFileRoute>()) ExitTransition.None else null },
+    ) { backStackEntry ->
         ReaderScreen(bookId = backStackEntry.bookId(), onBackClick = navController::leaveReader)
     }
 }

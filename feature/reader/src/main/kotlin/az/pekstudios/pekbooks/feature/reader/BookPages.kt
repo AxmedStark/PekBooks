@@ -2,6 +2,7 @@
 
 package az.pekstudios.pekbooks.feature.reader
 
+import android.view.View
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
@@ -14,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
@@ -51,9 +53,12 @@ internal fun BookPages(
     val currentOnTap by rememberUpdatedState(onTap)
     val currentOnLinkClick by rememberUpdatedState(onLinkClick)
 
+    // For a moment the last reader can still be there. With the same id the pages would land in that one.
+    val pagesId = remember { View.generateViewId() }
+
     AndroidView(
         factory = { context ->
-            PagesFrame(context).apply { addView(FragmentContainerView(context).apply { id = R.id.book_pages }) }
+            PagesFrame(context).apply { addView(FragmentContainerView(context).apply { id = pagesId }) }
         },
         // The same space with and without the bars of the phone, or the text would jump with every tap.
         modifier = Modifier
@@ -77,7 +82,7 @@ internal fun BookPages(
 
         // First of all, because the pages start to load as soon as they are on the screen.
         fragments.registerFragmentLifecycleCallbacks(LockedWebViews, true)
-        fragments.commitNow(allowStateLoss = true) { replace(R.id.book_pages, navigator) }
+        fragments.commitNow(allowStateLoss = true) { replace(pagesId, navigator) }
         navigator.addInputListener(DirectionalNavigationAdapter(navigator))
         navigator.addInputListener(
             object : InputListener {

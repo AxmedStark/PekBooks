@@ -2,7 +2,7 @@
 
 Android app for finding and reading books.
 
-It opens EPUB, FB2, TXT and PDF books from the phone, one by one or from a folder,
+It opens EPUB, FB2, TXT and PDF books from the phone, one by one, from a folder or from another app,
 and remembers where you stopped. Finding new books comes later.
 
 | | |
