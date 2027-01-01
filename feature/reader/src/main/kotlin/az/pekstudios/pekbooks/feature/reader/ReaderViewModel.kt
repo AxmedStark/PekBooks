@@ -24,8 +24,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.json.JSONException
-import org.json.JSONObject
 import org.readium.r2.shared.publication.Locator
 import javax.inject.Inject
 
@@ -119,7 +117,7 @@ class ReaderViewModel @Inject constructor(
         val look = lookRepository.look.first()
         val place = placeRepository.find(id)
         val state = when (book) {
-            is BookFile.Text -> ReaderUiState(book, title, place = place?.toLocator(), look = look)
+            is BookFile.Text -> ReaderUiState(book, title, place = place?.position?.toLocator(), look = look)
             is BookFile.Pdf -> ReaderUiState(book, title, page = place.toPage(book.pages.pageCount), look = look)
         }
         if (isLeft) close(book) else _uiState.value = state
@@ -131,10 +129,3 @@ class ReaderViewModel @Inject constructor(
 }
 
 private fun ReadingPlace?.toPage(pageCount: Int): Int = (this?.position?.toIntOrNull() ?: 0).coerceIn(0, pageCount - 1)
-
-/** Null, the start of the book, for a place that another version of the app wrote differently. */
-private fun ReadingPlace.toLocator(): Locator? = try {
-    Locator.fromJSON(JSONObject(position))
-} catch (_: JSONException) {
-    null
-}

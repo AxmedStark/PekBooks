@@ -1,6 +1,7 @@
 package az.pekstudios.pekbooks.feature.reader
 
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
@@ -15,6 +16,7 @@ import org.readium.r2.shared.util.mediatype.MediaType
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class BookPagesStateTest {
@@ -65,6 +67,18 @@ class BookPagesStateTest {
 
         pages.open(CHAPTER)
         assertThat(places.isEmpty).isTrue()
+    }
+
+    @Test
+    fun `back from a bookmark does not go to an old link`() = runTest {
+        val pages = BookPagesState(places, scope = this).also { it.navigator = navigator }
+        pages.follow(NOTE)
+
+        pages.openBookmark(TEXT)
+        advanceUntilIdle()
+
+        assertThat(places.isEmpty).isTrue()
+        assertThat(navigator.opened).containsExactly(NOTE, TEXT).inOrder()
     }
 
     private class FakeNavigator : Navigator {

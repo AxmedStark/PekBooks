@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="contents">Contents</string>
+    <string name="bookmarks">Bookmarks</string>
+    <string name="add_bookmark">Add a bookmark</string>
+    <string name="remove_bookmark">Remove the bookmark</string>
+    <string name="remove_bookmark_at">Remove the bookmark at %1$d %%</string>
     <string name="page">Page %1$d</string>
     <string name="page_of">%1$d / %2$d</string>
     <string name="show_or_hide_bars">show or hide the title and page number</string>

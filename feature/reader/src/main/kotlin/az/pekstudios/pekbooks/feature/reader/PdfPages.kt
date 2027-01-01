@@ -1,6 +1,7 @@
 package az.pekstudios.pekbooks.feature.reader
 
 import android.graphics.Bitmap
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -16,6 +17,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -38,6 +40,7 @@ import az.pekstudios.platform.ui.theme.HideSystemBars
 import az.pekstudios.platform.ui.zoom.ZoomState
 import az.pekstudios.platform.ui.zoom.zoomGestures
 import az.pekstudios.platform.ui.zoom.zoomedBy
+import kotlinx.coroutines.launch
 
 /** A page is drawn this much wider than the screen, to stay sharp when it is zoomed in. */
 private const val ZOOM_DETAIL = 2
@@ -51,9 +54,12 @@ internal fun BoxScope.OpenPdf(
     draw: suspend (index: Int, width: Int) -> PekResult<Bitmap>,
     onBackClick: () -> Unit,
     onPageShown: (Int) -> Unit,
+    bookmarks: PageBookmarks = PageBookmarks(),
 ) {
     val pagerState = rememberPagerState(initialPage = startPage) { pageCount }
     var areBarsShown by rememberSaveable { mutableStateOf(false) }
+    var areBookmarksShown by rememberSaveable { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     val currentOnPageShown by rememberUpdatedState(onPageShown)
 
     LaunchedEffect(pagerState) {
@@ -63,10 +69,33 @@ internal fun BoxScope.OpenPdf(
     PdfPages(pagerState, draw, onTap = { areBarsShown = !areBarsShown })
 
     if (areBarsShown) {
-        TitleBar(title, onBackClick)
+        TitleBar(title, onBackClick) {
+            bookmarks.onToggle?.let { BookmarkButton(bookmarks.isPageMarked, onClick = it) }
+            if (bookmarks.all.isNotEmpty()) BookmarksButton(onClick = { areBookmarksShown = true })
+        }
         PageNumber(pagerState.currentPage + 1, pageCount, Modifier.align(Alignment.BottomCenter))
     } else {
         HideSystemBars()
+    }
+
+    if (areBookmarksShown) {
+        BackHandler { areBookmarksShown = false }
+        ContentsList(
+            chapters = emptyList(),
+            bookmarks = bookmarks.all,
+            onCloseClick = { areBookmarksShown = false },
+            onChapterClick = {},
+            onBookmarkClick = { bookmark ->
+                areBookmarksShown = false
+                areBarsShown = false
+                bookmark.toPage()?.let { scope.launch { pagerState.scrollToPage(it) } }
+            },
+            onBookmarkRemove = {
+                // Nothing else would be left in the list.
+                if (bookmarks.all.size == 1) areBookmarksShown = false
+                bookmarks.onRemove(it)
+            },
+        )
     }
 }
 
