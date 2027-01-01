@@ -74,8 +74,8 @@ internal fun BookPages(
             override fun onExternalLinkActivated(url: AbsoluteUrl) = currentOnLinkClick(url)
 
             override fun shouldFollowInternalLink(link: Link, context: HyperlinkNavigator.LinkContext?): Boolean {
-                state.navigator?.let { state.placesBeforeLinks.onLinkClick(it.currentLocator.value) }
-                return true
+                state.follow(link)
+                return false
             }
         }
         val navigator = EpubNavigatorFactory(book)
@@ -109,7 +109,7 @@ internal fun BookPages(
     }
 
     LaunchedEffect(state.navigator, preferences) {
-        state.navigator?.submitPreferences(preferences)
+        (state.navigator as? EpubNavigatorFragment)?.submitPreferences(preferences)
     }
     LaunchedEffect(state.navigator) {
         state.navigator?.currentLocator?.collect {

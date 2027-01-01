@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.1.14] - 2027-01-02
 ### Added
 - **Back to the Text:** After a tap on a note or on another link inside the book, Back returns to the page where you were. After some more pages you are reading there, and Back leaves the book again.
+### Fixed
+- **Links to a Place:** A link to another place in the same chapter no longer stops between two pages, and a note opens at the note and not at the first page of the notes.
 
 ## [0.1.13] - 2027-01-02
 ### Added

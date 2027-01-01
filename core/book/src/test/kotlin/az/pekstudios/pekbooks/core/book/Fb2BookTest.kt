@@ -68,7 +68,7 @@ class Fb2BookTest {
             ).toByteArray(),
         )
 
-        assertThat(book.page(0)).contains("""<a href="1.xhtml#place0">1</a><span>2</span><span>3</span>""")
+        assertThat(book.page(0)).contains("""<a href="1.xhtml?jump#place0">1</a><span>2</span><span>3</span>""")
         assertThat(book.page(1)).contains("""<div id="place0">""")
         // All notes are on one page.
         assertThat(book.page(1)).contains("Other")

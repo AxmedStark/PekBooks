@@ -62,7 +62,7 @@ class PageCleanerTest {
 
         assertThat(page).contains("""<p id="a" class="b" style="color: red">x<img src="../a.png" alt="A" /></p>""")
         assertThat(page).contains("""<img src="data:image/png;base64,AAAA" />""")
-        assertThat(page).contains("""<a href="c2.xhtml#n1">1</a><a href="https://example.com/">2</a>""")
+        assertThat(page).contains("""<a href="c2.xhtml?jump#n1">1</a><a href="https://example.com/">2</a>""")
         assertThat(page).contains("""<link rel="stylesheet" href="book.css" />""")
         assertThat(page).contains("""<meta name="viewport" content="width=600" />""")
         assertThat(page).contains("p &gt; b { color: red }")
@@ -118,8 +118,24 @@ class PageCleanerTest {
         val page = clean("""<img src="map [2].png"/><a href="100%.xhtml#a|b">1</a><img src="a%20b.png"/>""")
 
         assertThat(page).contains("""src="map %5B2%5D.png"""")
-        assertThat(page).contains("""href="100%25.xhtml#a%7Cb"""")
+        assertThat(page).contains("""href="100%25.xhtml?jump#a%7Cb"""")
         assertThat(page).contains("""src="a%20b.png"""")
+    }
+
+    /** Otherwise the web view jumps by itself, and the reader cannot bring the user back. */
+    @Test
+    fun `a link to a place, even in the same page, goes through the reader`() {
+        val page = clean(
+            """<a href="#n1">1</a><a href="c1.xhtml#n1">2</a><a href="c2.xhtml?a=b#n1">3</a>""" +
+                """<a href="c2.xhtml">4</a><a href="https://example.com/#n1">5</a>""" +
+                """<svg><use href="#n1"/></svg>""",
+        )
+
+        assertThat(page).contains(
+            """<a href="?jump#n1">1</a><a href="c1.xhtml?jump#n1">2</a><a href="c2.xhtml?a=b#n1">3</a>""" +
+                """<a href="c2.xhtml">4</a><a href="https://example.com/#n1">5</a>""",
+        )
+        assertThat(page).contains("""<use href="#n1"""")
     }
 
     /** Going down so far would crash the app. */
