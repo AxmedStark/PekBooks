@@ -7,6 +7,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import az.pekstudios.pekbooks.core.model.Book
 import az.pekstudios.pekbooks.core.model.BookId
+import az.pekstudios.pekbooks.core.model.FolderBook
+import az.pekstudios.platform.common.DataError
 import az.pekstudios.platform.ui.theme.PekTheme
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
@@ -26,25 +28,66 @@ class HomeContentTest {
 
     @Test
     fun `without books it explains itself and offers to open one`() {
-        show(emptyList())
+        show(HomeUiState(books = emptyList()))
 
         compose.onNodeWithText("never uploads", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Open a book").performClick()
+        compose.onNodeWithText("Choose a folder").performClick()
 
-        assertThat(events).containsExactly("choose a file")
+        assertThat(events).containsExactly("choose a file", "choose a folder").inOrder()
     }
 
     /** Otherwise the text for a new user would flash at every start. */
     @Test
     fun `it does not say that there are no books before it knows`() {
-        show(null)
+        show(HomeUiState())
 
         compose.onNodeWithText("Open a book").assertDoesNotExist()
     }
 
     @Test
+    fun `it does not say that there are no books while it looks into the folder`() {
+        show(HomeUiState(books = emptyList(), folder = FolderUiState(isLoading = true)))
+
+        compose.onNodeWithText("Open a book").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a book in the folder can be opened`() {
+        show(HomeUiState(listOf(DUCK), FolderUiState(listOf(TOAD))))
+
+        compose.onNodeWithText("Duck").assertIsDisplayed()
+        compose.onNodeWithText("Toad").performClick()
+        compose.onNodeWithContentDescription("Choose a folder").performClick()
+
+        assertThat(events).containsExactly("open file toad", "choose a folder").inOrder()
+    }
+
+    @Test
+    fun `a folder without new books says so`() {
+        show(HomeUiState(books = emptyList(), folder = FolderUiState(books = emptyList())))
+
+        compose.onNodeWithText("no new books", substring = true).assertIsDisplayed()
+    }
+
+    /** For example on a memory card that was taken out. */
+    @Test
+    fun `a folder that can't be read leaves the other books, and can be tried again or removed`() {
+        show(HomeUiState(listOf(DUCK), FolderUiState(error = DataError.File.Unavailable)))
+
+        compose.onNodeWithText("Duck").assertIsDisplayed()
+        compose.onNodeWithText("Retry").performClick()
+        compose.onNodeWithContentDescription("Remove the folder").performClick()
+        compose.onNodeWithText("Your files stay", substring = true).assertIsDisplayed()
+        assertThat(events).containsExactly("retry")
+        compose.onNodeWithText("Remove").performClick()
+
+        assertThat(events).containsExactly("retry", "remove the folder").inOrder()
+    }
+
+    @Test
     fun `a book shows its author and how far it is read, and can be opened`() {
-        show(listOf(DUCK, FROG))
+        show(HomeUiState(listOf(DUCK, FROG)))
 
         compose.onNodeWithText("Ann", substring = true).assertIsDisplayed()
         compose.onNodeWithText("37 % read", substring = true).assertIsDisplayed()
@@ -57,7 +100,7 @@ class HomeContentTest {
     /** The copy may be the only one that is left. */
     @Test
     fun `a book is removed only after a question`() {
-        show(listOf(DUCK, FROG))
+        show(HomeUiState(listOf(DUCK, FROG)))
 
         compose.onNodeWithContentDescription("Remove Duck").performClick()
         compose.onNodeWithText("The original stays", substring = true).assertIsDisplayed()
@@ -71,13 +114,21 @@ class HomeContentTest {
         compose.onNodeWithText("Remove").assertDoesNotExist()
     }
 
-    private fun show(books: List<Book>?) = compose.setContent {
+    private fun show(uiState: HomeUiState) = compose.setContent {
         PekTheme {
             HomeContent(
-                books = books,
-                onOpenClick = { events += "choose a file" },
-                onBookClick = { events += "open ${it.key}" },
-                onRemove = { events += "remove ${it.key}" },
+                uiState = uiState,
+                actions = HomeActions(
+                    onOpenClick = { events += "choose a file" },
+                    onBookClick = { events += "open ${it.key}" },
+                    onFileChosen = { events += "open file $it" },
+                    onRemove = { events += "remove ${it.key}" },
+                    folder = FolderActions(
+                        onChooseClick = { events += "choose a folder" },
+                        onRemove = { events += "remove the folder" },
+                        onRetry = { events += "retry" },
+                    ),
+                ),
             )
         }
     }
@@ -85,5 +136,6 @@ class HomeContentTest {
     private companion object {
         val DUCK = Book(BookId("duck"), "Duck", "Ann", progress = 0.379)
         val FROG = Book(BookId("frog"), "Frog")
+        val TOAD = FolderBook("toad", "Toad")
     }
 }

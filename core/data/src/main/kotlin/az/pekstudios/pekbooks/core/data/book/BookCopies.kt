@@ -31,8 +31,6 @@ private val COPY_ID = Regex("copy:([0-9a-f]{64})")
 /** The list shows two lines. A harmful book could bring a whole novel. */
 private const val LONGEST_TEXT = 200
 
-private val ENDING = Regex("(?<=.)(\\.fb2)?\\.(epub|fb2|zip)$", RegexOption.IGNORE_CASE)
-
 internal data class CopyLimits(
     val bytes: Long = 1024L * 1024 * 1024,
     /** The phone needs some space too. Not much more, or a small book could not open on a full phone. */
@@ -111,7 +109,7 @@ internal class BookCopies(
     /** Without a title in the file its name has to do. */
     private fun toBook(metadata: Metadata, id: BookId, address: String) = Book(
         id = id,
-        title = metadata.title?.asLine() ?: context.contentResolver.nameOf(address.toUri()).replace(ENDING, ""),
+        title = metadata.title?.asLine() ?: titleOf(context.contentResolver.nameOf(address.toUri())),
         author = metadata.authors.joinToString { it.name.trim() }.asLine(),
     )
 

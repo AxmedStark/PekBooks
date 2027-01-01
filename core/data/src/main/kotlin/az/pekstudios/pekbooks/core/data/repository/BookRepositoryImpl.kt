@@ -1,7 +1,9 @@
 package az.pekstudios.pekbooks.core.data.repository
 
 import android.database.SQLException
+import androidx.core.net.toUri
 import az.pekstudios.pekbooks.core.data.book.BookCopies
+import az.pekstudios.pekbooks.core.data.book.sourceOf
 import az.pekstudios.pekbooks.core.database.BookDao
 import az.pekstudios.pekbooks.core.database.BookRow
 import az.pekstudios.pekbooks.core.domain.repository.BookRepository
@@ -33,7 +35,12 @@ internal class BookRepositoryImpl @Inject constructor(private val copies: BookCo
         .flowOn(Dispatchers.IO)
 
     override suspend fun add(address: String): PekResult<BookId> = copies.add(address)
-        .onSuccess { book -> changeList { dao.save(book.id.key, book.title, book.author) } }
+        .onSuccess { book ->
+            changeList {
+                dao.save(book.id.key, book.title, book.author)
+                dao.saveSource(sourceOf(address.toUri()), book.id.key)
+            }
+        }
         .map { it.id }
 
     override suspend fun file(id: BookId): PekResult<File> =
@@ -41,7 +48,11 @@ internal class BookRepositoryImpl @Inject constructor(private val copies: BookCo
 
     /** First from the list: a book in it without its file could not be opened. */
     override suspend fun remove(id: BookId) {
-        if (changeList { dao.remove(id.key) }) copies.remove(id)
+        val isRemoved = changeList {
+            dao.remove(id.key)
+            dao.removeSources(id.key)
+        }
+        if (isRemoved) copies.remove(id)
     }
 
     private fun BookRow.toBook(): Book {

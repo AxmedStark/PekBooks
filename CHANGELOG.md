@@ -5,6 +5,10 @@ All notable changes to PekBooks will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.9] - 2027-01-01
+### Added
+- **A Folder of Books:** Choose the folder where you keep your books, and "My books" lists the EPUB and FB2 files in it, also from the folders inside. Pull down to look for new ones. A book that you open moves up to your opened books. PekBooks can read only this folder, and removing it from the app leaves your files where they are.
+
 ## [0.1.8] - 2026-12-31
 ### Added
 - **Covers:** "My books" shows the cover of each book. The app keeps only a small picture of it.

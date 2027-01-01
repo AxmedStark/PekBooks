@@ -1,6 +1,7 @@
 package az.pekstudios.pekbooks.core.database
 
 import android.content.Context
+import android.database.sqlite.SQLiteDatabase
 import androidx.test.core.app.ApplicationProvider
 import az.pekstudios.pekbooks.core.database.di.DatabaseModule
 import com.google.common.truth.Truth.assertThat
@@ -30,15 +31,39 @@ class DatabaseUpdateTest {
         database.close()
     }
 
-    /** As it is written in schemas/1.json. */
-    private fun createVersion1() = context.openOrCreateDatabase("pekbooks_db", Context.MODE_PRIVATE, null).use {
-        it.execSQL(
-            "CREATE TABLE reading_place (bookId TEXT NOT NULL, position TEXT NOT NULL, progress REAL, " +
-                "PRIMARY KEY(bookId))",
-        )
-        it.execSQL("INSERT INTO reading_place VALUES ('first', '{1}', 0.2)")
-        it.execSQL("CREATE TABLE room_master_table (id INTEGER PRIMARY KEY, identity_hash TEXT)")
-        it.execSQL("INSERT INTO room_master_table VALUES (42, 'a4ad1de080ad9ee64e6d42094dc03ca5')")
-        it.version = 1
+    @Test
+    fun `version 2 keeps its books`() = runTest {
+        createVersion2()
+
+        val database = DatabaseModule.provideDatabase(context)
+
+        assertThat(database.bookDao().all().first()).containsExactly(BookRow("first", "Duck", "Ann", 0.2))
+        assertThat(database.bookDao().sources().first()).isEmpty()
+        database.close()
     }
+
+    /** As it is written in schemas/1.json. */
+    private fun createVersion1() = create(version = 1, hash = "a4ad1de080ad9ee64e6d42094dc03ca5")
+
+    /** As it is written in schemas/2.json. */
+    private fun createVersion2() = create(version = 2, hash = "f74b5cbfaa2e7c0832bf218cc4627a8b") {
+        execSQL(
+            "CREATE TABLE book (id TEXT NOT NULL, title TEXT NOT NULL, author TEXT, openedAs INTEGER NOT NULL, " +
+                "PRIMARY KEY(id))",
+        )
+        execSQL("INSERT INTO book VALUES ('first', 'Duck', 'Ann', 1)")
+    }
+
+    private fun create(version: Int, hash: String, more: SQLiteDatabase.() -> Unit = {}) =
+        context.openOrCreateDatabase("pekbooks_db", Context.MODE_PRIVATE, null).use {
+            it.execSQL(
+                "CREATE TABLE reading_place (bookId TEXT NOT NULL, position TEXT NOT NULL, progress REAL, " +
+                    "PRIMARY KEY(bookId))",
+            )
+            it.execSQL("INSERT INTO reading_place VALUES ('first', '{1}', 0.2)")
+            it.more()
+            it.execSQL("CREATE TABLE room_master_table (id INTEGER PRIMARY KEY, identity_hash TEXT)")
+            it.execSQL("INSERT INTO room_master_table VALUES (42, '$hash')")
+            it.version = version
+        }
 }

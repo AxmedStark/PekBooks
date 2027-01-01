@@ -9,13 +9,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import az.pekstudios.pekbooks.core.model.Book
+import az.pekstudios.pekbooks.core.model.FolderBook
 import az.pekstudios.platform.ui.component.PekCard
 import coil.compose.AsyncImage
 import java.io.File
@@ -55,6 +53,21 @@ internal fun BookCard(book: Book, onClick: () -> Unit, onRemoveClick: () -> Unit
     }
 }
 
+/** Its cover and author are known only after it is opened. */
+@Composable
+internal fun FolderBookCard(book: FolderBook, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    PekCard(modifier = modifier, onClick = onClick) {
+        Cover(picture = null)
+        Text(
+            text = book.title,
+            modifier = Modifier.weight(1f),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            style = MaterialTheme.typography.titleMedium,
+        )
+    }
+}
+
 /** Most covers have about this shape. A book without one gets a sign, so that the titles stay in one line. */
 @Composable
 private fun Cover(picture: File?) = Box(
@@ -82,34 +95,4 @@ private fun SmallText(text: String) = Text(
     maxLines = 1,
     overflow = TextOverflow.Ellipsis,
     style = MaterialTheme.typography.bodyMedium,
-)
-
-/** The copy may be the only one that is left, so it asks first. */
-@Composable
-internal fun RemoveBookDialog(book: Book, onRemove: () -> Unit, onClose: () -> Unit) = AlertDialog(
-    onDismissRequest = onClose,
-    title = {
-        Text(
-            text = stringResource(R.string.remove_title, book.title),
-            maxLines = 4,
-            overflow = TextOverflow.Ellipsis,
-        )
-    },
-    text = { Text(stringResource(R.string.remove_about)) },
-    confirmButton = {
-        TextButton(
-            onClick = {
-                onRemove()
-                onClose()
-            },
-            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-        ) {
-            Text(stringResource(R.string.remove))
-        }
-    },
-    dismissButton = {
-        TextButton(onClick = onClose) {
-            Text(stringResource(R.string.cancel))
-        }
-    },
 )
