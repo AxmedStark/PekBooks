@@ -10,4 +10,6 @@ internal data class BookLimits(
     val fileBytes: Long = 64L * 1024 * 1024,
     /** One chapter. Cleaning it takes many times its size in memory. */
     val pageBytes: Int = 8 * 1024 * 1024,
+    /** A book of only text. The longest novels have less than half of it. */
+    val textBytes: Long = 16L * 1024 * 1024,
 )

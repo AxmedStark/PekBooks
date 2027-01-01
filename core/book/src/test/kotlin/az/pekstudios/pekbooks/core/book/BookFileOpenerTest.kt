@@ -75,7 +75,7 @@ class BookFileOpenerTest {
 
     @Test
     fun `a file that is no book says so`() {
-        assertThat(problemOf("just text".toByteArray())).isEqualTo(DataError.File.Unsupported)
+        assertThat(problemOf(PICTURE)).isEqualTo(DataError.File.Unsupported)
         assertThat(problemOf(ByteArray(0))).isEqualTo(DataError.File.Unsupported)
         assertThat(problemOf(zipOf("a.png" to PICTURE))).isEqualTo(DataError.File.Unsupported)
     }
@@ -147,7 +147,7 @@ class BookFileOpenerTest {
         book.close()
         assertThat(good.fileDescriptor.valid()).isFalse()
 
-        val bad = fileOf("text".toByteArray())
+        val bad = fileOf(PICTURE)
         BookFileOpener().open(bad)
         assertThat(bad.fileDescriptor.valid()).isFalse()
     }

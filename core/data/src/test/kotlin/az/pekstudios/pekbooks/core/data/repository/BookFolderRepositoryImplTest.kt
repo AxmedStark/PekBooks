@@ -42,12 +42,21 @@ class BookFolderRepositoryImplTest {
 
     @Test
     fun `it finds the books, in the order a person expects`() = runTest {
-        listOf("Duck 10.epub", "Duck 9.EPUB", "Duck 11.fb2", "Утка.FB2.zip", "photos.zip", "a.jpg", "epub")
+        listOf(
+            "Duck 10.epub",
+            "Duck 9.EPUB",
+            "Duck 11.fb2",
+            "Duck 12.TXT",
+            "Утка.FB2.zip",
+            "photos.zip",
+            "a.jpg",
+            "epub",
+        )
             .forEach { fileApp.addFile(it) }
 
         folder.choose(TestFolderApp.address)
 
-        assertThat(titles()).containsExactly("Duck 9", "Duck 10", "Duck 11", "Утка").inOrder()
+        assertThat(titles()).containsExactly("Duck 9", "Duck 10", "Duck 11", "Duck 12", "Утка").inOrder()
     }
 
     @Test
