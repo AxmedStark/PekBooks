@@ -15,6 +15,7 @@ import org.junit.runner.RunWith
 import org.readium.r2.shared.InternalReadiumApi
 import org.readium.r2.shared.publication.Publication
 import org.readium.r2.shared.util.Url
+import org.readium.r2.shared.util.archive.archive
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
@@ -130,6 +131,24 @@ class BookFileOpenerTest {
         assertThat(checkNotNull(book.get(checkNotNull(Url("OPS/c1.xhtml")))).read().isFailure).isTrue()
     }
 
+    /** Otherwise Readium cleans every page on the main thread, only to count its signs. */
+    @Test
+    fun `the length of a page is known without reading it`() = runBlocking<Unit> {
+        val text = "Chapter 1\nA duck.".toByteArray()
+
+        assertThat(opened(epub()).knownLength("OPS/%C9%99.xhtml")).isEqualTo(PAGE.size)
+        assertThat(opened(text).knownLength("0.xhtml")).isGreaterThan(text.size)
+    }
+
+    /** A zip can say anything about its files, and Readium makes a list as long as the book. */
+    @Test
+    fun `a book cannot pretend to be endless`() = runBlocking<Unit> {
+        val huge = epub().withListEntry(index = 3) { start -> putInt(start + UNPACKED_SIZE, 1 shl 30) }
+        val book = opened(huge, BookLimits(countedBytes = 1000))
+
+        assertThat(book.fileNames().sumOf { book.knownLength(it) }).isIn(1..1000)
+    }
+
     @Test
     fun `a file of the app opens, and one that is gone says so`() = runBlocking<Unit> {
         val file = folder.newFile().apply { writeBytes(epub()) }
@@ -173,6 +192,9 @@ class BookFileOpenerTest {
 
     private suspend fun Publication.bytes(path: String): ByteArray =
         checkNotNull(checkNotNull(get(checkNotNull(Url(path)))).read().getOrNull())
+
+    private suspend fun Publication.knownLength(path: String): Int =
+        checkNotNull(checkNotNull(get(checkNotNull(Url(path)))).properties().getOrNull()?.archive).entryLength.toInt()
 
     private suspend fun Publication.text(path: String) = bytes(path).decodeToString()
 }
