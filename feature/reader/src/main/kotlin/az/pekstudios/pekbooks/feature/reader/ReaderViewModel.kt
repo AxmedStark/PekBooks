@@ -102,9 +102,10 @@ class ReaderViewModel @Inject constructor(
                 if (isLeft || old.alphabet != opened.alphabet) {
                     opened.book?.let(::close)
                 } else {
+                    // First, because the new pages report their own places as soon as they are shown.
+                    opened.place?.let { save(id, it.toReadingPlace()) }
                     _uiState.value = opened.copy(look = old.look)
                     old.book?.let(::close)
-                    opened.place?.let { save(id, it.toReadingPlace()) }
                 }
             }
         }
