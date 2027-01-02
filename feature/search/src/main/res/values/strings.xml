@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_hint">Title, author or ISBN</string>
+    <string name="search_clear">Clear the search</string>
+    <string name="search_start">Type at least 3 letters to find a book.\n\nWhat you type is sent to Open Library (openlibrary.org), a free catalog of books. Nothing about your own books is sent.</string>
+    <string name="search_nothing">No books match “%1$s”.</string>
+</resources>

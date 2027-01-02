@@ -51,10 +51,12 @@ include(":core:domain")
 include(":core:model")
 include(":core:network")
 include(":core:testing")
+include(":core:ui")
 
 // Features
 include(":feature:library")
 include(":feature:reader")
+include(":feature:search")
 
 // Shared with other Pek apps, from the repository pek-platform
 apply(from = "pek-platform/modules.settings.gradle.kts")

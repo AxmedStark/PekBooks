@@ -13,6 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FileOpen
 import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,6 +41,7 @@ import az.pekstudios.pekbooks.core.model.FolderBook
 import az.pekstudios.platform.ui.component.PekButton
 import az.pekstudios.platform.ui.component.PekEmptyView
 import az.pekstudios.platform.ui.component.PekLoadingView
+import az.pekstudios.platform.ui.component.PekOutlinedButton
 import az.pekstudios.platform.ui.theme.PekTheme
 
 /** File apps give books many different types, so the user can choose any file and learns what is wrong with it. */
@@ -47,6 +49,7 @@ private val ANY_FILE = arrayOf("*/*")
 
 /** What can be done on the first screen. */
 internal class HomeActions(
+    val onSearchClick: () -> Unit = {},
     val onOpenClick: () -> Unit = {},
     val onBookClick: (BookId) -> Unit = {},
     /** Gets the address of a file that was not opened yet. */
@@ -67,6 +70,7 @@ internal class FolderActions(
 fun HomeScreen(
     onBookClick: (BookId) -> Unit,
     onFileChosen: (String) -> Unit,
+    onSearchClick: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -80,6 +84,7 @@ fun HomeScreen(
     HomeContent(
         uiState = uiState,
         actions = HomeActions(
+            onSearchClick = onSearchClick,
             onOpenClick = { filePicker.launch(ANY_FILE) },
             onBookClick = onBookClick,
             onFileChosen = onFileChosen,
@@ -143,6 +148,9 @@ private fun MyBooks(books: List<Book>, folder: FolderUiState, actions: HomeActio
 private fun MyBooksBar(actions: HomeActions) = TopAppBar(
     title = { Text(stringResource(R.string.my_books)) },
     actions = {
+        IconButton(onClick = actions.onSearchClick) {
+            Icon(Icons.Outlined.Search, contentDescription = stringResource(R.string.find_books))
+        }
         IconButton(onClick = actions.onOpenClick) {
             Icon(Icons.Outlined.FileOpen, contentDescription = stringResource(R.string.open_book))
         }
@@ -169,6 +177,7 @@ private fun NoBooks(actions: HomeActions) {
         PekEmptyView(stringResource(R.string.no_books))
         PekButton(stringResource(R.string.open_book), onClick = actions.onOpenClick)
         PekButton(stringResource(R.string.choose_folder), onClick = actions.folder.onChooseClick)
+        PekOutlinedButton(stringResource(R.string.find_books), onClick = actions.onSearchClick)
     }
 }
 

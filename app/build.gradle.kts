@@ -19,6 +19,7 @@ dependencies {
     implementation(projects.core.model)
     implementation(projects.feature.library)
     implementation(projects.feature.reader)
+    implementation(projects.feature.search)
     implementation(projects.platform.ui)
 
     implementation(libs.androidx.activity.compose)

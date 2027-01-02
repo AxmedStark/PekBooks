@@ -12,10 +12,14 @@ import az.pekstudios.pekbooks.core.model.BookId
 import az.pekstudios.pekbooks.feature.library.HomeScreen
 import az.pekstudios.pekbooks.feature.library.OpenFileScreen
 import az.pekstudios.pekbooks.feature.reader.ReaderScreen
+import az.pekstudios.pekbooks.feature.search.SearchScreen
 import kotlinx.serialization.Serializable
 
 @Serializable
 internal data object HomeRoute
+
+@Serializable
+internal data object SearchRoute
 
 /** Holds the id as text, because the navigation library can only save simple values. */
 @Serializable
@@ -27,8 +31,14 @@ internal data class OpenFileRoute(val address: String)
 
 internal fun NavGraphBuilder.pekBooksScreens(navController: NavController) {
     composable<HomeRoute> {
-        HomeScreen(onBookClick = navController::openReader, onFileChosen = navController::openFile)
+        HomeScreen(
+            onBookClick = navController::openReader,
+            onFileChosen = navController::openFile,
+            onSearchClick = navController::openSearch,
+        )
     }
+
+    composable<SearchRoute> { SearchScreen(onBackClick = navController::leaveSearch) }
 
     // Without an animation. Else an open book would still be fading out while the next one is already there,
     // and it shows the phone's bars when it is gone.
@@ -45,6 +55,17 @@ internal fun NavGraphBuilder.pekBooksScreens(navController: NavController) {
     ) { backStackEntry ->
         ReaderScreen(bookId = backStackEntry.bookId(), onBackClick = navController::leaveReader)
     }
+}
+
+/** Two quick taps must not open it twice. */
+internal fun NavController.openSearch() {
+    navigate(SearchRoute) {
+        launchSingleTop = true
+    }
+}
+
+internal fun NavController.leaveSearch() {
+    popBackStack<SearchRoute>(inclusive = true)
 }
 
 /** Whatever was open is closed, so the way back always leads to the first screen. */
