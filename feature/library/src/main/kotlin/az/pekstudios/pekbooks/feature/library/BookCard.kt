@@ -1,38 +1,30 @@
 package az.pekstudios.pekbooks.feature.library
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import az.pekstudios.pekbooks.core.model.Book
 import az.pekstudios.pekbooks.core.model.FolderBook
+import az.pekstudios.pekbooks.core.ui.BookCover
+import az.pekstudios.pekbooks.core.ui.SmallText
 import az.pekstudios.platform.ui.component.PekCard
-import coil.compose.AsyncImage
-import java.io.File
 
 private const val PERCENT = 100
 
 @Composable
 internal fun BookCard(book: Book, onClick: () -> Unit, onRemoveClick: () -> Unit, modifier: Modifier = Modifier) {
     PekCard(modifier = modifier, onClick = onClick) {
-        Cover(book.cover)
+        BookCover(book.cover)
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 text = book.title,
@@ -57,7 +49,7 @@ internal fun BookCard(book: Book, onClick: () -> Unit, onRemoveClick: () -> Unit
 @Composable
 internal fun FolderBookCard(book: FolderBook, onClick: () -> Unit, modifier: Modifier = Modifier) {
     PekCard(modifier = modifier, onClick = onClick) {
-        Cover(picture = null)
+        BookCover(picture = null)
         Text(
             text = book.title,
             modifier = Modifier.weight(1f),
@@ -67,32 +59,3 @@ internal fun FolderBookCard(book: FolderBook, onClick: () -> Unit, modifier: Mod
         )
     }
 }
-
-/** Most covers have about this shape. A book without one gets a sign, so that the titles stay in one line. */
-@Composable
-private fun Cover(picture: File?) = Box(
-    modifier = Modifier
-        .size(width = 56.dp, height = 84.dp)
-        .clip(MaterialTheme.shapes.small)
-        .background(MaterialTheme.colorScheme.surfaceVariant),
-    contentAlignment = Alignment.Center,
-) {
-    if (picture != null) {
-        AsyncImage(picture, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-    } else {
-        Icon(
-            imageVector = Icons.AutoMirrored.Outlined.MenuBook,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-@Composable
-private fun SmallText(text: String) = Text(
-    text = text,
-    color = MaterialTheme.colorScheme.onSurfaceVariant,
-    maxLines = 1,
-    overflow = TextOverflow.Ellipsis,
-    style = MaterialTheme.typography.bodyMedium,
-)

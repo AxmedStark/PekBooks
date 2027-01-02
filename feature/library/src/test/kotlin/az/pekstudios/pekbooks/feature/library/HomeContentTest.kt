@@ -37,11 +37,12 @@ class HomeContentTest {
     fun `without books it explains itself and offers to open one`() {
         show(HomeUiState(books = emptyList()))
 
-        compose.onNodeWithText("never uploads", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("never uploads your books", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Open a book").performClick()
         compose.onNodeWithText("Choose a folder").performClick()
+        compose.onNodeWithText("Find books").performClick()
 
-        assertThat(events).containsExactly("choose a file", "choose a folder").inOrder()
+        assertThat(events).containsExactly("choose a file", "choose a folder", "search").inOrder()
     }
 
     /** Otherwise the text for a new user would flash at every start. */
@@ -124,8 +125,9 @@ class HomeContentTest {
         compose.onNodeWithText("37 % read", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Frog").performClick()
         compose.onNodeWithContentDescription("Open a book").performClick()
+        compose.onNodeWithContentDescription("Find books").performClick()
 
-        assertThat(events).containsExactly("open frog", "choose a file").inOrder()
+        assertThat(events).containsExactly("open frog", "choose a file", "search").inOrder()
     }
 
     /** The copy may be the only one that is left. */
@@ -150,6 +152,7 @@ class HomeContentTest {
             HomeContent(
                 uiState = uiState,
                 actions = HomeActions(
+                    onSearchClick = { events += "search" },
                     onOpenClick = { events += "choose a file" },
                     onBookClick = { events += "open ${it.key}" },
                     onFileChosen = { events += "open file $it" },

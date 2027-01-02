@@ -5,6 +5,10 @@ All notable changes to PekBooks will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.20] - 2027-01-02
+### Added
+- **Find Books:** The new "Find books" on the first screen searches almost every book there is by title, author or ISBN, and shows covers, authors and years. More books load when you reach the end of the list. The list comes from [Open Library](https://openlibrary.org), and the screen says that what you type is sent there.
+
 ## [0.1.19] - 2027-01-02
 ### Added
 - **Book Search, First Part:** The app can now ask [Open Library](https://openlibrary.org) for books by title, author or ISBN. There is no screen for it yet. For this the app may use the internet from now on. Books still can't, and nothing about your own files is sent.

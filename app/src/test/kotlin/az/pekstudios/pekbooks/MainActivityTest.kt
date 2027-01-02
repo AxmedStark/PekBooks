@@ -54,6 +54,17 @@ class MainActivityTest {
         assertFirstScreen()
     }
 
+    @Test
+    fun `books can be searched, and the arrow leads back`() {
+        assertFirstScreen()
+
+        compose.onNodeWithText("Find books").performClick()
+        compose.onNodeWithText("Open Library", substring = true).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Back").performClick()
+
+        assertFirstScreen()
+    }
+
     /** Samsung phones can stop drawing for good when an app is opened about four seconds after it was left. */
     @Test
     fun `a window that gets the focus asks for a new frame`() {

@@ -2,9 +2,10 @@
 <resources>
     <string name="app_title">PekBooks</string>
     <string name="my_books">My books</string>
-    <string name="no_books">Open one EPUB, FB2, TXT or PDF book, or choose the folder where you keep all of them. PekBooks can read only what you choose and never uploads anything.\n\nAndroid does not allow the Download folder itself. Make a folder inside it and move your books there, or open them one by one.</string>
+    <string name="no_books">Open one EPUB, FB2, TXT or PDF book, or choose the folder where you keep all of them. PekBooks can read only what you choose and never uploads your books.\n\nAndroid does not allow the Download folder itself. Make a folder inside it and move your books there, or open them one by one.</string>
     <string name="open_book">Open a book</string>
     <string name="choose_folder">Choose a folder</string>
+    <string name="find_books">Find books</string>
     <string name="in_your_folder">In your folder, not opened yet</string>
     <string name="no_folder_books">There are no new books in this folder. PekBooks can open EPUB, FB2, TXT and PDF files.</string>
     <string name="remove_folder">Remove the folder</string>
