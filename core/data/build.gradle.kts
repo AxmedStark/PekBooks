@@ -12,6 +12,7 @@ dependencies {
     api(projects.core.domain)
     implementation(projects.core.book)
     implementation(projects.core.database)
+    implementation(projects.core.network)
     implementation(projects.platform.files)
     implementation(projects.platform.otherApps)
 
