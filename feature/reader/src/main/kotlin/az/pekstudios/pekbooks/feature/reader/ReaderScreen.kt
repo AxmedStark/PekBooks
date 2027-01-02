@@ -25,6 +25,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import az.pekstudios.pekbooks.core.book.BookFile
 import az.pekstudios.pekbooks.core.model.BookId
 import az.pekstudios.pekbooks.core.model.ReadingLook
+import az.pekstudios.pekbooks.core.model.TextAlphabet
 import az.pekstudios.platform.common.DataError
 import az.pekstudios.platform.ui.component.PekErrorView
 import az.pekstudios.platform.ui.component.PekLoadingView
@@ -76,6 +77,12 @@ fun ReaderScreen(
         ),
         onBookmarkClick = pages::openBookmark,
         search = BookSearch(search, searchViewModel::search, pages::openFound),
+        onAlphabetChange = { alphabet ->
+            // The places that were found belong to the old letters.
+            pages.forgetFound()
+            (uiState.book as? BookFile.Text)?.let { searchViewModel.search(it.publication, text = "") }
+            viewModel.onAlphabetChange(alphabet)
+        },
     ) { book, onTap, onLinkClick ->
         val preferences = uiState.look.toPreferences(isSystemInDarkTheme())
         BookPages(book, uiState.place, preferences, pages, viewModel::onPlaceChange, onTap, onLinkClick)
@@ -101,6 +108,7 @@ internal fun ReaderContent(
     bookmarks: PageBookmarks = PageBookmarks(),
     onBookmarkClick: (Locator) -> Unit = {},
     search: BookSearch = BookSearch(),
+    onAlphabetChange: (TextAlphabet?) -> Unit = {},
     pages: @Composable (book: Publication, onTap: () -> Unit, onLinkClick: (AbsoluteUrl) -> Unit) -> Unit,
 ) {
     val book = uiState.book
@@ -111,7 +119,7 @@ internal fun ReaderContent(
         when {
             book is BookFile.Text ->
                 OpenText(
-                    book.publication,
+                    book,
                     uiState,
                     onBackClick,
                     onChapterClick,
@@ -119,6 +127,7 @@ internal fun ReaderContent(
                     bookmarks,
                     onBookmarkClick,
                     search,
+                    onAlphabetChange,
                     pages,
                 )
 
@@ -153,7 +162,7 @@ private const val LARGEST_PANEL = 0.6f
 
 @Composable
 private fun BoxScope.OpenText(
-    book: Publication,
+    text: BookFile.Text,
     uiState: ReaderUiState,
     onBackClick: () -> Unit,
     onChapterClick: (Link) -> Unit,
@@ -161,8 +170,10 @@ private fun BoxScope.OpenText(
     bookmarks: PageBookmarks,
     onBookmarkClick: (Locator) -> Unit,
     search: BookSearch,
+    onAlphabetChange: (TextAlphabet?) -> Unit,
     pages: @Composable (book: Publication, onTap: () -> Unit, onLinkClick: (AbsoluteUrl) -> Unit) -> Unit,
 ) {
+    val book = text.publication
     val chapters = remember(book) { book.chapters() }
     // They lie over the page, so at the start they would cover its first lines.
     var areBarsShown by rememberSaveable { mutableStateOf(false) }
@@ -190,7 +201,9 @@ private fun BoxScope.OpenText(
             BackHandler { isLookShown = false }
             // On a small or turned phone it would cover the page, with no place left for the tap that closes it.
             val lowerPart = bottom.fillMaxHeight(LARGEST_PANEL).wrapContentHeight(Alignment.Bottom)
-            LookPanel(uiState.look, uiState.look.colorsOn(isSystemInDarkTheme()), onLookChange, lowerPart)
+            LookPanel(uiState.look, uiState.look.colorsOn(isSystemInDarkTheme()), onLookChange, lowerPart) {
+                if (text.isPlainText) AlphabetChoice(uiState.alphabet, onAlphabetChange)
+            }
         } else {
             uiState.place?.locations?.totalProgression?.let { ProgressBar(it, bottom) }
         }

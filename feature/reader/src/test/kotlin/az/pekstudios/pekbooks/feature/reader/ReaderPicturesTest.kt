@@ -29,6 +29,9 @@ class ReaderPicturesTest {
     fun `how the text looks`() = captureRoboImage("src/test/pictures/look.png") { LookPanelPreview() }
 
     @Test
+    fun `how a text file looks`() = captureRoboImage("src/test/pictures/look_text.png") { LookPanelOfTextPreview() }
+
+    @Test
     fun `a book that can't be opened`() =
         captureRoboImage("src/test/pictures/reader_error.png") { ReaderErrorPreview() }
 }

@@ -11,6 +11,7 @@ import az.pekstudios.pekbooks.core.model.Book
 import az.pekstudios.pekbooks.core.model.BookId
 import az.pekstudios.pekbooks.core.model.ReadingLook
 import az.pekstudios.pekbooks.core.model.ReadingPlace
+import az.pekstudios.pekbooks.core.model.TextAlphabet
 import az.pekstudios.pekbooks.core.testing.TEST_PDF
 import az.pekstudios.pekbooks.core.testing.drawPdfs
 import az.pekstudios.pekbooks.core.testing.epubWith
@@ -18,6 +19,7 @@ import az.pekstudios.pekbooks.core.testing.openPdfs
 import az.pekstudios.pekbooks.core.testing.repository.FakeBookRepository
 import az.pekstudios.pekbooks.core.testing.repository.FakeReadingLookRepository
 import az.pekstudios.pekbooks.core.testing.repository.FakeReadingPlaceRepository
+import az.pekstudios.pekbooks.core.testing.repository.FakeTextAlphabetRepository
 import az.pekstudios.platform.common.DataError
 import az.pekstudios.platform.testing.MainDispatcherRule
 import com.google.common.truth.Truth.assertThat
@@ -49,9 +51,11 @@ class ReaderViewModelTest {
     private val books = FakeBookRepository()
     private val places = FakeReadingPlaceRepository()
     private val looks = FakeReadingLookRepository()
+    private val alphabets = FakeTextAlphabetRepository()
     private val opener = BookOpener(ApplicationProvider.getApplicationContext<Application>(), BookFileOpener())
     private val viewModel by lazy {
-        ReaderViewModel(books, places, looks, opener, CoroutineScope(mainDispatcherRule.dispatcher))
+        val loader = BookLoader(books, places, looks, alphabets, opener)
+        ReaderViewModel(loader, places, looks, alphabets, CoroutineScope(mainDispatcherRule.dispatcher))
     }
 
     @Test
@@ -214,6 +218,103 @@ class ReaderViewModelTest {
         store.clear()
 
         assertThat(openPdfs()).isEqualTo(0)
+    }
+
+    @Test
+    fun `a text file opens in the alphabet that was chosen before`() {
+        addText()
+        alphabets.alphabets[BOOK] = TextAlphabet.CYRILLIC_WINDOWS
+
+        viewModel.open(BOOK)
+
+        assertThat(loaded().alphabet).isEqualTo(TextAlphabet.CYRILLIC_WINDOWS)
+        assertThat(loaded().firstPage()).contains("Утка")
+    }
+
+    @Test
+    fun `another alphabet shows at once and is remembered`() {
+        addText()
+        viewModel.open(BOOK)
+        val before = loaded()
+        assertThat(before.alphabet).isNull()
+        assertThat(before.firstPage()).doesNotContain("Утка")
+
+        viewModel.onAlphabetChange(TextAlphabet.CYRILLIC_WINDOWS)
+        // The old pages stay until the new ones are there, or the panel with the choice would close.
+        assertThat(viewModel.uiState.value.book).isNotNull()
+        assertThat(viewModel.uiState.value.alphabet).isEqualTo(TextAlphabet.CYRILLIC_WINDOWS)
+
+        assertThat(loadedAfter(before).firstPage()).contains("Утка")
+        assertThat(alphabets.alphabets[BOOK]).isEqualTo(TextAlphabet.CYRILLIC_WINDOWS)
+    }
+
+    /** With other letters the app finds other chapters, so the same page can have another number. */
+    @Test
+    fun `another alphabet stays near the place in the book`() {
+        addText()
+        viewModel.open(BOOK)
+        val before = loaded()
+        val oldPages = (before.book as BookFile.Text).publication.readingOrder.size
+        viewModel.onPlaceChange(
+            Locator(
+                checkNotNull(Url("0.xhtml")),
+                MediaType.XHTML,
+                locations = Locator.Locations(progression = 0.5, totalProgression = 0.5),
+            ),
+        )
+
+        viewModel.onAlphabetChange(TextAlphabet.CYRILLIC_WINDOWS)
+
+        val after = loadedAfter(before)
+        assertThat((after.book as BookFile.Text).publication.readingOrder.size).isGreaterThan(oldPages)
+        assertThat(after.place?.locations?.totalProgression).isWithin(0.1).of(0.5)
+        assertThat(after.place?.href.toString()).isNotEqualTo("0.xhtml")
+        assertThat(places.places[BOOK]?.position).isEqualTo(after.place?.toJSON().toString())
+    }
+
+    @Test
+    fun `after quick choices the last one counts`() {
+        addText()
+        viewModel.open(BOOK)
+        val before = loaded()
+
+        viewModel.onAlphabetChange(TextAlphabet.CYRILLIC_DOS)
+        viewModel.onAlphabetChange(TextAlphabet.CYRILLIC_KOI8)
+        viewModel.onAlphabetChange(TextAlphabet.CYRILLIC_WINDOWS)
+
+        assertThat(loadedAfter(before).firstPage()).contains("Утка")
+        assertThat(alphabets.alphabets[BOOK]).isEqualTo(TextAlphabet.CYRILLIC_WINDOWS)
+    }
+
+    @Test
+    fun `a file that is gone says so when the alphabet changes`() {
+        addText()
+        viewModel.open(BOOK)
+        loaded()
+        books.files.remove(BOOK)
+
+        viewModel.onAlphabetChange(TextAlphabet.CYRILLIC_WINDOWS)
+
+        val state = runBlocking { withTimeout(10_000) { viewModel.uiState.first { it.error != null } } }
+        assertThat(state.error).isEqualTo(DataError.File.Unavailable)
+        assertThat(state.book).isNull()
+    }
+
+    private fun ReaderUiState.firstPage(): String {
+        val book = (book as BookFile.Text).publication
+        return checkNotNull(runBlocking { book.get(book.readingOrder.first())?.read()?.getOrNull() }).decodeToString()
+    }
+
+    private fun loadedAfter(before: ReaderUiState): ReaderUiState = runBlocking {
+        withTimeout(10_000) { viewModel.uiState.first { it.book !== before.book } }
+    }
+
+    /** Mostly Latin letters, so the app guesses a Western file, and finds no chapters. */
+    private fun addText() {
+        val text = (1..9).joinToString("\n\n") {
+            "Глава $it\n\nУтка said hello to everybody. ${"More words. ".repeat(40)}"
+        }
+        books.files[BOOK] = folder.newFile().apply { writeBytes(text.toByteArray(charset("windows-1251"))) }
     }
 
     private val ReaderUiState.textTitle: String? get() = (book as? BookFile.Text)?.publication?.metadata?.title

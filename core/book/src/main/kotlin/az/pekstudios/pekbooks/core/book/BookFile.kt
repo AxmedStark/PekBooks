@@ -8,7 +8,11 @@ import java.io.Closeable
 sealed interface BookFile : Closeable {
 
     /** Flows over the screen, in the look that the user chose. */
-    class Text(val publication: Publication) : BookFile {
+    class Text(
+        val publication: Publication,
+        /** A text file, whose alphabet is only a guess. */
+        val isPlainText: Boolean = false,
+    ) : BookFile {
         override fun close() = publication.close()
     }
 

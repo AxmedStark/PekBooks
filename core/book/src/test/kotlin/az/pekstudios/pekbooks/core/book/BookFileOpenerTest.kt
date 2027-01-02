@@ -161,7 +161,7 @@ class BookFileOpenerTest {
     @Test
     fun `the file is closed with the book, and when opening fails`() = runBlocking<Unit> {
         val good = fileOf(epub())
-        val book = (BookFileOpener().open(good) as PekResult.Success).data
+        val book = (BookFileOpener().open(good) as PekResult.Success).data.publication
         assertThat(good.fileDescriptor.valid()).isTrue()
         book.close()
         assertThat(good.fileDescriptor.valid()).isFalse()
@@ -178,7 +178,7 @@ class BookFileOpenerTest {
     private suspend fun opened(bytes: ByteArray, limits: BookLimits = BookLimits()): Publication {
         val result = BookFileOpener(limits).open(fileOf(bytes))
         assertThat(result).isInstanceOf(PekResult.Success::class.java)
-        return (result as PekResult.Success).data
+        return (result as PekResult.Success).data.publication
     }
 
     private fun problemOf(bytes: ByteArray, limits: BookLimits = BookLimits()) = runBlocking {

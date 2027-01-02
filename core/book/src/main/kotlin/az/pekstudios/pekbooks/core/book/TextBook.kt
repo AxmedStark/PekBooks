@@ -1,5 +1,6 @@
 package az.pekstudios.pekbooks.core.book
 
+import az.pekstudios.pekbooks.core.model.TextAlphabet
 import az.pekstudios.platform.common.DataError
 import az.pekstudios.platform.files.FileProblem
 import org.jsoup.nodes.Element
@@ -12,14 +13,15 @@ internal fun isText(start: ByteArray): Boolean {
 }
 
 /** A text file has no title. Its chapters are guessed from lines like "Chapter 1". */
-internal fun readText(bytes: ByteArray): BookText {
+internal fun readText(bytes: ByteArray, alphabet: TextAlphabet? = null): BookText {
     val pages = TextPages()
-    paragraphsOf(bytes.toText().filter { it in ' '..'\uFFFD' || it in SPACES }).forEach { pages.add(it) }
+    paragraphsOf(bytes.toText(alphabet).filter { it in ' '..'\uFFFD' || it in SPACES }).forEach { pages.add(it) }
     if (pages.pages.isEmpty()) throw FileProblem(DataError.File.Damaged)
     return BookText(title = "", authors = emptyList(), language = "", pages = pages.pages)
 }
 
-private fun ByteArray.toText() = String(this, alphabetOf(this)).removePrefix("\uFEFF")
+private fun ByteArray.toText(alphabet: TextAlphabet? = null) =
+    String(this, alphabet?.let { charset(it.charset) } ?: alphabetOf(this)).removePrefix("\uFEFF")
 
 private class Paragraph(val text: String, val isAfterGap: Boolean, val isHeading: Boolean)
 

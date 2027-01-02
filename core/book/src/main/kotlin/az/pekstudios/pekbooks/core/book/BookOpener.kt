@@ -2,6 +2,7 @@ package az.pekstudios.pekbooks.core.book
 
 import android.content.Context
 import android.os.ParcelFileDescriptor
+import az.pekstudios.pekbooks.core.model.TextAlphabet
 import az.pekstudios.platform.common.PekResult
 import az.pekstudios.platform.common.flatMap
 import az.pekstudios.platform.common.map
@@ -22,10 +23,13 @@ class BookOpener @Inject constructor(
     private val textOpener: BookFileOpener,
 ) {
 
-    /** [file] belongs to the app. Close the book when nobody reads it any more. */
-    suspend fun open(file: File): PekResult<BookFile> = withContext(Dispatchers.IO) {
+    /**
+     * [file] belongs to the app. Close the book when nobody reads it any more. [alphabet] is only
+     * for text files, and null guesses it.
+     */
+    suspend fun open(file: File, alphabet: TextAlphabet? = null): PekResult<BookFile> = withContext(Dispatchers.IO) {
         readingFile { file.isPdf() }.flatMap { isPdf ->
-            if (isPdf) openPdf(file) else textOpener.open(file).map(BookFile::Text)
+            if (isPdf) openPdf(file) else textOpener.open(file, alphabet)
         }
     }
 

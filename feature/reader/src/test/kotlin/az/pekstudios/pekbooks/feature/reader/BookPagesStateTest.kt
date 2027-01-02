@@ -142,6 +142,20 @@ class BookPagesStateTest {
         assertThat(pages.marked).isNull()
     }
 
+    /** With another alphabet the place can be gone. */
+    @Test
+    fun `a forgotten search leaves no mark, no way back and no jump`() = runTest {
+        val pages = BookPagesState(places, scope = this).also { it.navigator = navigator }
+        pages.openFound(FOUND)
+
+        pages.forgetFound()
+        advanceUntilIdle()
+
+        assertThat(pages.marked).isNull()
+        assertThat(places.isEmpty).isTrue()
+        assertThat(navigator.opened).containsExactly(FOUND)
+    }
+
     /** For example when the user turns the phone. */
     @Test
     fun `the mark is still there when Android makes the screen again`() {

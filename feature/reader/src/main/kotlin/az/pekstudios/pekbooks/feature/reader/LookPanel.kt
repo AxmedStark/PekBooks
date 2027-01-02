@@ -31,6 +31,7 @@ import az.pekstudios.pekbooks.core.model.BookFont
 import az.pekstudios.pekbooks.core.model.PageColors
 import az.pekstudios.pekbooks.core.model.PageMargins
 import az.pekstudios.pekbooks.core.model.ReadingLook
+import az.pekstudios.pekbooks.core.model.TextAlphabet
 import az.pekstudios.platform.ui.theme.PekTheme
 
 @Composable
@@ -51,6 +52,7 @@ internal fun LookPanel(
     colors: PageColors,
     onLookChange: (ReadingLook) -> Unit,
     modifier: Modifier = Modifier,
+    more: @Composable () -> Unit = {},
 ) {
     Surface(modifier = modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.background) {
         Column(
@@ -65,9 +67,15 @@ internal fun LookPanel(
             Choice(R.string.margins, PageMargins.entries, look.margins, { it.label }) {
                 onLookChange(look.copy(margins = it))
             }
+            more()
         }
     }
 }
+
+/** Null lets the app guess. */
+@Composable
+internal fun AlphabetChoice(chosen: TextAlphabet?, onChoose: (TextAlphabet?) -> Unit) =
+    Choice(R.string.alphabet, listOf(null) + TextAlphabet.entries, chosen, { it.label }, onChoose)
 
 @Composable
 private fun TextSizeRow(look: ReadingLook, onLookChange: (ReadingLook) -> Unit) {
@@ -136,8 +144,27 @@ private val PageMargins.label: Int
         PageMargins.WIDE -> R.string.margins_wide
     }
 
+private val TextAlphabet?.label: Int
+    get() = when (this) {
+        null -> R.string.alphabet_automatic
+        TextAlphabet.UNICODE -> R.string.alphabet_unicode
+        TextAlphabet.CYRILLIC_WINDOWS -> R.string.alphabet_cyrillic_windows
+        TextAlphabet.CYRILLIC_KOI8 -> R.string.alphabet_cyrillic_koi8
+        TextAlphabet.CYRILLIC_DOS -> R.string.alphabet_cyrillic_dos
+        TextAlphabet.TURKISH -> R.string.alphabet_turkish
+        TextAlphabet.CENTRAL_EUROPEAN -> R.string.alphabet_central_european
+    }
+
 @Preview
 @Composable
 internal fun LookPanelPreview() = PekTheme {
     LookPanel(ReadingLook(textSize = 120), PageColors.SEPIA, onLookChange = {})
+}
+
+@Preview
+@Composable
+internal fun LookPanelOfTextPreview() = PekTheme {
+    LookPanel(ReadingLook(), PageColors.LIGHT, onLookChange = {}) {
+        AlphabetChoice(TextAlphabet.CYRILLIC_WINDOWS, onChoose = {})
+    }
 }

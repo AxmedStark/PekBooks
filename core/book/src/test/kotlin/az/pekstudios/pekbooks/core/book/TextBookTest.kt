@@ -149,10 +149,11 @@ class TextBookTest {
     private fun paragraphsOf(bytes: ByteArray): List<String> =
         readText(bytes).pages.flatMap { page -> page.body.children().map { it.wholeText() } }
 
-    private suspend fun open(bytes: ByteArray, limits: BookLimits): PekResult<Publication> =
+    private suspend fun open(bytes: ByteArray, limits: BookLimits): PekResult<BookFile.Text> =
         BookFileOpener(limits).open(folder.newFile().apply { writeBytes(bytes) })
 
-    private suspend fun opened(bytes: ByteArray): Publication = (open(bytes, BookLimits()) as PekResult.Success).data
+    private suspend fun opened(bytes: ByteArray): Publication =
+        (open(bytes, BookLimits()) as PekResult.Success).data.publication
 
     private fun problemOf(bytes: ByteArray, limits: BookLimits = BookLimits()) =
         runBlocking { (open(bytes, limits) as? PekResult.Failure)?.error }

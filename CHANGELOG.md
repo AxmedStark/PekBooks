@@ -5,6 +5,10 @@ All notable changes to PekBooks will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.18] - 2027-01-02
+### Added
+- **Choose the Alphabet:** If a text file (TXT) shows wrong letters, you can now choose another alphabet under "How the text looks". Unicode, three Cyrillic ones, Turkish and Central European are there. The choice is kept for each book, and you stay near the same place.
+
 ## [0.1.17] - 2027-01-02
 ### Fixed
 - **New Book on Top:** A book that you open from another app while you read something else is now at the top of "My books" when you go back. Before, it was hidden above the first book until you pulled the list down.

@@ -3,6 +3,7 @@ package az.pekstudios.pekbooks.core.book
 import android.app.Application
 import android.graphics.Color
 import androidx.test.core.app.ApplicationProvider
+import az.pekstudios.pekbooks.core.model.TextAlphabet
 import az.pekstudios.pekbooks.core.testing.TEST_PDF
 import az.pekstudios.pekbooks.core.testing.drawPdfs
 import az.pekstudios.pekbooks.core.testing.epubWith
@@ -47,6 +48,40 @@ class BookOpenerTest {
         val book = opener.open(fileOf(epubWith("Duck"))).getOrNull() as BookFile.Text
 
         assertThat(book.publication.metadata.title).isEqualTo("Duck")
+    }
+
+    /** The app would guess a Western file here, because most of its letters are Latin. */
+    @Test
+    fun `a text file opens in the alphabet that the user chose`() = runTest {
+        val russian = "Утка said hello to everybody in the old town"
+        val file = fileOf(russian.toByteArray(charset("windows-1251")))
+
+        assertThat(firstPageOf(opener.open(file))).doesNotContain("Утка")
+        assertThat(firstPageOf(opener.open(file, TextAlphabet.CYRILLIC_WINDOWS))).contains(russian)
+    }
+
+    @Test
+    fun `every alphabet can be used, also a wrong one`() = runTest {
+        val file = fileOf("Утка и лягушка".toByteArray())
+
+        TextAlphabet.entries.forEach { assertThat(firstPageOf(opener.open(file, it))).contains("<p>") }
+        assertThat(firstPageOf(opener.open(file, TextAlphabet.UNICODE))).contains("Утка и лягушка")
+    }
+
+    /** The other kinds of books say it themselves. */
+    @Test
+    fun `only the alphabet of a text file is a guess`() = runTest {
+        val epub = opener.open(fileOf(epubWith("Duck")), TextAlphabet.CYRILLIC_DOS).getOrNull() as BookFile.Text
+        val text = opener.open(fileOf("a duck".toByteArray())).getOrNull() as BookFile.Text
+
+        assertThat(epub.isPlainText).isFalse()
+        assertThat(epub.publication.metadata.title).isEqualTo("Duck")
+        assertThat(text.isPlainText).isTrue()
+    }
+
+    private suspend fun firstPageOf(book: PekResult<BookFile>): String {
+        val publication = (book.getOrNull() as BookFile.Text).publication
+        return checkNotNull(publication.get(publication.readingOrder.first())?.read()?.getOrNull()).decodeToString()
     }
 
     @Test
