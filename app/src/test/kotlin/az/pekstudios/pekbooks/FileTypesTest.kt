@@ -56,7 +56,7 @@ class FileTypesTest {
         assertThat(isOffered("$FILES/duck.html", "text/html")).isFalse()
     }
 
-    /** The app has no right to use the internet, and gets files only through the app that has them. */
+    /** The app downloads no files, and gets them only through the app that has them. */
     @Test
     fun `links and paths are not offered`() {
         assertThat(isOffered("https://books.example/Duck.epub", "application/epub+zip")).isFalse()

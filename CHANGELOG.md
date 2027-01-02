@@ -5,6 +5,10 @@ All notable changes to PekBooks will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.19] - 2027-01-02
+### Added
+- **Book Search, First Part:** The app can now ask [Open Library](https://openlibrary.org) for books by title, author or ISBN. There is no screen for it yet. For this the app may use the internet from now on. Books still can't, and nothing about your own files is sent.
+
 ## [0.1.18] - 2027-01-02
 ### Added
 - **Choose the Alphabet:** If a text file (TXT) shows wrong letters, you can now choose another alphabet under "How the text looks". Unicode, three Cyrillic ones, Turkish and Central European are there. The choice is kept for each book, and you stay near the same place.
